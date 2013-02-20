@@ -1,1 +1,79 @@
-# Create your views here.
+# Content Views
+# AJAX File Upload - Update Image Metadata
+import sys, datetime, json
+from django.utils.timezone import utc
+
+from django.conf import settings
+from django.contrib.admin.views.decorators import staff_member_required
+
+from django.http import HttpResponse, Http404
+from django.http import HttpResponseBadRequest, HttpResponseForbidden
+from django.http import HttpResponseNotAllowed, HttpResponseRedirect
+from django.shortcuts import render_to_response
+from django.template import Context, loader, RequestContext
+
+from models import SiteImage
+
+DATETIME_TIMEPERIODS = {'day' : datetime.timedelta(days=1),
+	'month' : datetime.timedelta(days=30),
+	'year' : datetime.timedelta(days=365)}
+
+
+def hello(request):
+	return HttpResponse('<h3>Hello World</h3>')
+
+
+@staff_member_required
+def uploadNewImage(request):
+	'''Ajax view able to process image uploads'''
+
+	respons_ = {}
+	# Check to see if image data is available, write to disk
+	if request.method == 'POST':
+		try:
+
+			# Iterate through all files included in the request
+			for file_ in request.FILES:
+				file_obj = request.FILES[file_]
+				file_imagemodel = SiteImage(title=file_obj.name, 
+					imagefile=file_obj,
+					created=datetime.datetime.utcnow().replace(tzinfo=utc),
+					alt_text=file_obj.name)
+				file_imagemodel.save()
+				response_['filelink'] = file_imagemodel.imagefile.url
+		
+		# Error encountered during upload, return with error code
+		except: response_['error'] = unicode(sys.exc_info())
+
+	return HttpResponse(json.dumps(response_))
+
+
+@staff_member_required
+def recentImages(request, timeperiod):
+	'''Ajax view which returns a JSON element of the images uploaded
+		in the past 24 hours'''
+	
+	response_ = []
+	try:
+		# Query database for images uploaded within the time period
+		period_ = DATETIME_TIMEPERIODS[timeperiod]
+		now_ = datetime.datetime.utcnow().replace(tzinfo=utc)
+		recent_images = SiteImage.objects.filter(created__gte=now_-period_)
+		for image_ in recent_images:
+			image_data = {
+				'title' : image_.title,
+				'image' : image_.imagefile.url, 
+				'folder' : timeperiod,
+				'thumb' : image_.thumbnail.url,
+			}
+			response_.append(image_data)
+
+	except: response_.append({'error' : unicode(sys.exc_info())})
+	
+	return HttpResponse(json.dumps(response_))
+
+
+@staff_member_required
+def pageAutoSave(request):
+	'''Ajax view able to process content auto-save requests from redactor'''
+	return HttpResponse('Hello There')

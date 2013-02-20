@@ -1,19 +1,22 @@
 from django.conf import settings
 from django import forms
 from django.contrib import admin
-from models import SiteContent
+from models import SiteContent, SiteImage
 
 class RedactorWidget(forms.Textarea):
 
     class Media :
 
         js = ( settings.STATIC_URL + 'js/jquery/jquery-1.9.min.js',
+            settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
             settings.STATIC_URL + 'js/redactor/redactor.js',
-            settings.STATIC_URL + 'js/init-editor.js',)
+            settings.STATIC_URL + 'js/init-editor.js',
+            )
         css = {
             'all' : (settings.STATIC_URL + 'js/redactor/redactor.css',
-                settings.STATIC_URL + 'js/redactor/redactor.extra.css',)
-        }
+                settings.STATIC_URL + 'js/redactor/redactor.extra.css',),
+            }
+
 
 class ContentForm(forms.ModelForm):
 
@@ -36,3 +39,4 @@ class ContentAdmin(admin.ModelAdmin):
 
 
 admin.site.register(SiteContent, ContentAdmin)
+admin.site.register(SiteImage)
