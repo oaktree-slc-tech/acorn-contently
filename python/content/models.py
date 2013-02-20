@@ -72,9 +72,9 @@ class SiteContent(models.Model):
 		null=True, blank=True)
 	content = models.TextField('Content', 
 		null=True, blank=True)
-	created = models.DateTimeField('Date Created')
+	created = models.DateTimeField('Date Created', editable=False)
 	modified = models.DateTimeField('Date Modified', 
-		null=True, blank=True)
+		null=True, blank=True, editable=False)
 	published = models.NullBooleanField('Show?')
 
 	class Meta:
@@ -85,16 +85,37 @@ class SiteContent(models.Model):
 		s_ = [self.title]
 		return ' : '.join(s_)
 
+	def save(self, *args, **kwargs):
+		'''Save a copy of the content'''
+
+		# Add created and modified times
+		if not self.created:
+			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
+
+		# Check to see if the content is in the database,
+		# if so, save the previous draft into the history
+		try: 
+			db_version = SiteContent.objects.get(pk=self.pk)
+			old_version = PreviousVersion(entry=self,
+				content=db_version.content,
+				modified=self.modified)
+			old_version.save()
+		except: pass
+
+		self.modified = datetime.datetime.utcnow().replace(tzinfo=utc)
+
+		super(SiteContent, self).save(*args, **kwargs)
+
 
 class SiteImage(models.Model):
 	'''Model used for HTML image content'''
 
 	title = models.CharField(max_length=512)
 	alt_text = models.CharField(max_length=256, null=True, blank=True)
-	imagefile = models.ImageField(upload_to='images/original/%m/%d/')
-	thumbnail = models.ImageField(upload_to='images/thumb/%m/%d/', 
+	imagefile = models.ImageField(upload_to='images/original/%Y/%m/%d/')
+	thumbnail = models.ImageField(upload_to='images/thumb/%Y/%m/%d/', 
 		null=True, blank=True, editable=False)
-	htmlimage = models.ImageField(upload_to='images/html/%m/%d/', 
+	htmlimage = models.ImageField(upload_to='images/html/%Y/%m/%d/', 
 		null=True, blank=True, editable=False)
 	created = models.DateTimeField(editable=False)
 
@@ -114,15 +135,9 @@ class SiteImage(models.Model):
 		# Create thumbnail and html images
 		self.htmlimage = resizeImage(self.imagefile, settings.IMAGE_SIZES['article'])
 		self.thumbnail = resizeImage(self.htmlimage, settings.IMAGE_SIZES['thumbnail'])
-		self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
+		if not self.created:
+			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
 		super(SiteImage, self).save(*args, **kwargs)
-		
-
-	def delete(self, *args, **kwargs):
-		'''Delete the image from the database and the image file from disk'''
-
-		# Delete the model before the file
-		super(SiteImage, self).delete(*args, **kwargs)
 
 @receiver(post_delete, sender=SiteImage)
 def deleteImageFiles(sender, instance, using, **kwargs):
@@ -146,5 +161,6 @@ class PreviousVersion(models.Model):
 	modified = models.DateTimeField('Date Modified', null=True, blank=True)
 
 	def __unicode__(self):
-		s_ = [self.entry.title, unicode(self.modified)]
+		s_ = [self.entry.title, 
+			datetime.datetime.strftime(self.modified, '%Y/%m/%d')]
 		return ' : '.join(s_)

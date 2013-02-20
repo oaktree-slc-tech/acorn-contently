@@ -6,6 +6,8 @@ from django.utils.timezone import utc
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
 
+from django.views.decorators.csrf import csrf_exempt
+
 from django.http import HttpResponse, Http404
 from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.http import HttpResponseNotAllowed, HttpResponseRedirect
@@ -17,6 +19,7 @@ from models import SiteImage
 DATETIME_TIMEPERIODS = {'day' : datetime.timedelta(days=1),
 	'month' : datetime.timedelta(days=30),
 	'year' : datetime.timedelta(days=365)}
+DATE_FORMAT = "%Y - %B %d"
 
 
 def hello(request):
@@ -27,7 +30,7 @@ def hello(request):
 def uploadNewImage(request):
 	'''Ajax view able to process image uploads'''
 
-	respons_ = {}
+	response_ = {}
 	# Check to see if image data is available, write to disk
 	if request.method == 'POST':
 		try:
@@ -37,10 +40,9 @@ def uploadNewImage(request):
 				file_obj = request.FILES[file_]
 				file_imagemodel = SiteImage(title=file_obj.name, 
 					imagefile=file_obj,
-					created=datetime.datetime.utcnow().replace(tzinfo=utc),
-					alt_text=file_obj.name)
+					created=datetime.datetime.utcnow().replace(tzinfo=utc))
 				file_imagemodel.save()
-				response_['filelink'] = file_imagemodel.imagefile.url
+				response_['filelink'] = file_imagemodel.htmlimage.url
 		
 		# Error encountered during upload, return with error code
 		except: response_['error'] = unicode(sys.exc_info())
@@ -62,8 +64,8 @@ def recentImages(request, timeperiod):
 		for image_ in recent_images:
 			image_data = {
 				'title' : image_.title,
-				'image' : image_.imagefile.url, 
-				'folder' : timeperiod,
+				'image' : image_.htmlimage.url, 
+				'folder' : datetime.datetime.strftime(image_.created, DATE_FORMAT),
 				'thumb' : image_.thumbnail.url,
 			}
 			response_.append(image_data)

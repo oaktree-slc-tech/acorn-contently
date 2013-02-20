@@ -1,7 +1,7 @@
 from django.conf import settings
 from django import forms
 from django.contrib import admin
-from models import SiteContent, SiteImage
+from models import SiteContent, SiteImage, PreviousVersion
 
 class RedactorWidget(forms.Textarea):
 
@@ -31,7 +31,7 @@ class ContentAdmin(admin.ModelAdmin):
     fieldsets = (
             (None, {
                 'fields' : (('title', 'url_stub'), 
-                ('created', 'modified'), 'content_abstract', 'content')
+                'content_abstract', 'content')
                 }),
         )
     search_fields = ('content',)
