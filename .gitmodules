@@ -1,0 +1,3 @@
+[submodule "python/content/static/js/redactor"]
+	path = python/content/static/js/redactor
+	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Redactor
