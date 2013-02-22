@@ -1,6 +1,6 @@
-[submodule "python/content/static/js/redactor"]
-	path = python/content/static/js/redactor
+[submodule "static/js/redactor"]
+	path = static/js/redactor
 	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Redactor
-[submodule "python/content/static/js/jquery"]
-	path = python/content/static/js/jquery
+[submodule "static/js/jquery"]
+	path = static/js/jquery
 	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/jQuery
