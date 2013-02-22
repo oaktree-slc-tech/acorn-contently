@@ -1,0 +1,9 @@
+[submodule "static/js/lightview"]
+	path = static/js/lightview
+	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Lightview
+[submodule "static/js/jquery"]
+	path = static/js/jquery
+	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/jQuery
+[submodule "static/js/redactor"]
+	path = static/js/redactor
+	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Redactor
