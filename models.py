@@ -22,7 +22,7 @@ IMAGE_ENCODING_TYPES = {
 def resizeImage(image_, size_):
 	'''Resize the provided image while maintaining aspect ratio'''
 	
-	# 
+	# Create PIL size object
 	size = size_, size_
 
 	# Retrieve extension and mimetype of the file
@@ -132,25 +132,44 @@ class SiteImage(models.Model):
 		'''Create an image thumbnail and an image sized to the layout
 			of the website. Commit changes to the database.'''
 
+		create_smallimages = False
+
+		# Check to see if the user is updating content
+		if self.pk is not None:
+			orig = SiteImage.objects.get(pk=self.pk)
+			# Check to see if the image file changed
+			if orig.imagefile != self.imagefile:
+				orig.deleteImageFiles()
+				create_smallimages = True
+		
+		# New record in database
+		elif self.pk is None: create_smallimages = True
+
 		# Create thumbnail and html images
-		self.htmlimage = resizeImage(self.imagefile, settings.IMAGE_SIZES['article'])
-		self.thumbnail = resizeImage(self.htmlimage, settings.IMAGE_SIZES['thumbnail'])
+		if create_smallimages:
+			self.htmlimage = resizeImage(self.imagefile, settings.IMAGE_SIZES['article'])
+			self.thumbnail = resizeImage(self.htmlimage, settings.IMAGE_SIZES['thumbnail'])
+		
+		# Add time the image was uploaded
 		if not self.created:
 			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
 		super(SiteImage, self).save(*args, **kwargs)
 
-@receiver(post_delete, sender=SiteImage)
-def deleteImageFiles(sender, instance, using, **kwargs):
-	'''Delete image and thumbnails from disk'''
+	def deleteImageFiles(self, imagefiles=None):
+		'''Delete image files thare associated with the model. By default, it will
+			delete all of the image files. It is possible to over-ride this behavior
+			by providing a list of the imagefields that you would like to delete.'''
 
-	# Delete the files associatd with the image
-	# 1.) original, 2.) thumbnail, 3.) html image
-	try: instance.imagefile.storage.delete(instance.imagefile.path)
-	except: IOError('Unable to delete original image file')
-	try: instance.thumbnail.storage.delete(instance.thumbnail.path)
-	except: IOError('Unable to delete thumbnail')
-	try: instance.htmlimage.storage.delete(instance.htmlimage.path)
-	except: IOError('Unable to delete thumbnail')
+		if not imagefiles:
+			imagefiles = [self.imagefile, self.thumbnail, self.htmlimage]
+
+		for imagefile_ in imagefiles:
+			try: imagefile_.storage.delete(imagefile_.path)
+			except: IOError('Unable to delete imagefile')
+
+@receiver(post_delete, sender=SiteImage)
+def deleteImages_postDelete(sender, instance, using, **kwargs):
+	instance.deleteImageFiles()
 
 
 class PreviousVersion(models.Model):
