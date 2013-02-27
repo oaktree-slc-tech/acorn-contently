@@ -14,7 +14,7 @@ from django.http import HttpResponseNotAllowed, HttpResponseRedirect
 from django.shortcuts import render_to_response
 from django.template import Context, loader, RequestContext
 
-from models import SiteImage
+from models import SiteImage, SiteContent, PreviousVersion
 
 DATETIME_TIMEPERIODS = {'day' : datetime.timedelta(days=1),
 	'month' : datetime.timedelta(days=30),
@@ -74,8 +74,42 @@ def recentImages(request, timeperiod):
 	
 	return HttpResponse(json.dumps(response_))
 
-
 @staff_member_required
-def pageAutoSave(request):
-	'''Ajax view able to process content auto-save requests from redactor'''
-	return HttpResponse('Hello There')
+def previousVersion(request, pvid, action=None):
+	'''Ajax view which is able to return HTML for a previous version'''
+
+	response_ = {}
+
+	# Try to find the requested previous version
+	try: pv_ = PreviousVersion.objects.get(pk=pvid)
+	except: 
+		print sys.exc_info()
+		response_['error'] = 'Unable to find the specified version'
+		return HttpResponse(json.dumps(respons_))
+		
+	# Delete the previous version from the database
+	if action == 'delete':
+		response_['operation'] = 'delete'
+		try: 
+			pv_.delete()
+			response_['status'] = 'successful'
+		except:
+			print sys.exc_info()
+			response_['status'] = 'failed'
+			response_['error'] = 'Unable to remove item from database'
+
+	# Restore the previous version
+	elif action == 'restore':
+		response_['operation'] = 'restore'
+		try:
+			# Update entry and save to database
+			pv_.entry.content = pv_.content
+			pv_.entry.modified = datetime.datetime.utcnow().replace(tzinfo=utc)
+			pv_.entry.save()
+			response_['status'] = 'successful'
+		except:
+			print sys.exc_info()
+			response_['status'] = 'failed'
+			response_['error'] = 'Unable to restore previous version of content'
+
+	return HttpResponse(json.dumps(response_))

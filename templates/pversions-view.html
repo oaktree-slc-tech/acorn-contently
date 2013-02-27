@@ -1,0 +1,12 @@
+<section id='pversion'>
+{% if user.is_superuser %}
+<div style="float: right;">
+<a href="/content/pversion/restore/{{ pversion.id }}"
+	class="pversions-restore pversions-menu">Restore</a> |
+<a href="/content/pversion/delete/{{ pversion.id }}"
+	class="pversions-delete pversions-menu">Delete</a>
+</div>
+{% endif %}
+<h3>{{ pversion.modified }}</h3>
+<section id="pversions-content">{{ pversion.content|safe}}</section>
+</section>
