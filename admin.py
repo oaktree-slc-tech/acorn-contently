@@ -107,7 +107,8 @@ class ContentAdmin(admin.ModelAdmin):
         )
     search_fields = ('title','content','url_stub')
     form = ContentForm
-    list_display = ( 'title',)
+    list_display = ( 'title','content_abstract')
+    list_filter = ('category',)
 
     def get_urls(self):
         urls = super(ContentAdmin, self).get_urls()
