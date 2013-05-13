@@ -1,5 +1,5 @@
 import os, sys, datetime, StringIO, \
-	mimetypes, tempfile
+	mimetypes, tempfile, content
 from django.conf import settings
 from django.db import models
 from django.utils.timezone import utc
@@ -82,7 +82,7 @@ class ContentType(models.Model):
 	def save(self, *args, **kwargs):
 		'''Save entry and a created timestamp'''
 		if not self.created:
-			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
+			self.created = content.utcNow()
 		super(ContentType, self).save(*args, **kwargs)
 
 
@@ -128,10 +128,10 @@ class SiteContent(ContentType):
 				old_version = PreviousVersion(entry=self,
 					content=db_version.content,
 					modified=self.modified,
-					created=datetime.datetime.utcnow().replace(tzinfo=utc))
+					created=content.utcNow())
 				old_version.save()
 		except: pass
-		self.modified = datetime.datetime.utcnow().replace(tzinfo=utc)
+		self.modified = content.utcNow()
 		super(SiteContent, self).save(*args, **kwargs)
 
 
@@ -180,7 +180,7 @@ class SiteImage(models.Model):
 		
 		# Add time the image was uploaded
 		if not self.created:
-			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
+			self.created = content.utcNow()
 		super(SiteImage, self).save(*args, **kwargs)
 
 	def deleteImageFiles(self, imagefiles=None):

@@ -1,4 +1,4 @@
-import json, sys, datetime
+import json, sys, datetime, content
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -137,8 +137,7 @@ class ContentAdmin(admin.ModelAdmin):
                     try:
                         latest_pversion = PreviousVersion.objects \
                             .filter(entry=pk).latest('created')
-                        if datetime.datetime.utcnow().replace(tzinfo=utc) \
-                            - latest_pversion.created \
+                        if content.utcNow() - latest_pversion.created \
                             < datetime.timedelta(seconds=0.5):
                             response['pversion'] = {
                                 'id' : latest_pversion.pk,

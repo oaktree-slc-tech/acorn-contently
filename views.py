@@ -1,6 +1,6 @@
 # Content Views
 # AJAX File Upload - Update Image Metadata
-import sys, datetime, json
+import sys, datetime, json, content
 from django.utils.timezone import utc
 
 from django.conf import settings
@@ -40,7 +40,7 @@ def uploadNewImage(request):
 				file_obj = request.FILES[file_]
 				file_imagemodel = SiteImage(title=file_obj.name, 
 					imagefile=file_obj,
-					created=datetime.datetime.utcnow().replace(tzinfo=utc))
+					created=content.utcNow())
 				file_imagemodel.save()
 				response_['filelink'] = file_imagemodel.htmlimage.url
 		
@@ -59,7 +59,7 @@ def recentImages(request, timeperiod):
 	try:
 		# Query database for images uploaded within the time period
 		period_ = DATETIME_TIMEPERIODS[timeperiod]
-		now_ = datetime.datetime.utcnow().replace(tzinfo=utc)
+		now_ = content.utcNow()
 		recent_images = SiteImage.objects.filter(created__gte=now_-period_)
 		for image_ in recent_images:
 			image_data = {
@@ -104,7 +104,7 @@ def previousVersion(request, pvid, action=None):
 		try:
 			# Update entry and save to database
 			pv_.entry.content = pv_.content
-			pv_.entry.modified = datetime.datetime.utcnow().replace(tzinfo=utc)
+			pv_.entry.modified = content.utcNow()
 			pv_.entry.save()
 			response_['status'] = 'successful'
 		except:
