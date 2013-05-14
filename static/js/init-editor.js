@@ -137,8 +137,6 @@ $(document).ready( function() {
 			imageUpload : '/content/images/upload',
 			imageGetJson : '/content/images/recent/day',
 			imageUploadErrorCallback : reportError,
-			air: true,
-			airButtons: ['formatting', '|', 'bold', 'italic', 'deleted']
 	});
 	// Setup editor handlers, page notifications, submission events
 	setupEditorHandlers(); setupNoty(); initFormSubmit();
