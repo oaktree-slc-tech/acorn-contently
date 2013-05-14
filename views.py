@@ -22,10 +22,6 @@ DATETIME_TIMEPERIODS = {'day' : datetime.timedelta(days=1),
 DATE_FORMAT = "%Y - %B %d"
 
 
-def hello(request):
-	return HttpResponse('<h3>Hello World</h3>')
-
-
 @staff_member_required
 def uploadNewImage(request):
 	'''Ajax view able to process image uploads'''

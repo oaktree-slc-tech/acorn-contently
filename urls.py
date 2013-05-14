@@ -7,7 +7,6 @@ TEMPLATE_CONTEXT_PROCESSORS = (
 )
 
 urlpatterns = patterns('content.views',
-	url(r'^$', 'hello'),
 	url(r'^images/upload$', 'uploadNewImage'),
 	url(r'^images/recent/(?P<timeperiod>.+)$', 'recentImages'),
 	url(r'^pversion/view/(?P<pk>.+)$', 
