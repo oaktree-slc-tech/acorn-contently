@@ -1,4 +1,4 @@
-import json, sys
+import json, sys, datetime
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -8,6 +8,7 @@ from django.http import HttpResponse
 # Model Imports
 from models import SiteContent, SiteImage, PreviousVersion
 from django.contrib.sites.models import Site
+from django.utils.timezone import utc
 
 
 class PreviousVersionInline(admin.TabularInline):
@@ -22,6 +23,10 @@ class RedactorWidget(forms.Textarea):
                 settings.STATIC_URL + 'js/jquery/jquery-1.9.min.js',
                 settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
                 settings.STATIC_URL + 'js/guru.ajax-init.js',
+                settings.STATIC_URL + 'js/noty/jquery.noty.js',
+                settings.STATIC_URL + 'js/noty/layouts/bottom.js',
+                settings.STATIC_URL + 'js/noty/themes/default.js',
+                settings.STATIC_URL + 'js/guru-noty.js',
                 settings.STATIC_URL + 'js/redactor/redactor.js',
                 settings.STATIC_URL + 'js/lightview/js/spinners/spinners.min.js',
                 settings.STATIC_URL + 'js/lightview/js/lightview/lightview.js',
@@ -59,7 +64,7 @@ class ContentAdmin(admin.ModelAdmin):
                 'classes' : ('content-main',),
                 'fields' : ('title', 'content', )
             }),
-            ('Options', {
+            ('Website Options', {
                 'classes' : ('sidebar', 'data-supplemental'),
                 'fields' : ('site', 'content_abstract',  'url_stub', ),
             }),
@@ -88,7 +93,24 @@ class ContentAdmin(admin.ModelAdmin):
             response['content-valid'] = content_.is_valid()
             
             # Save content to database
-            if response['content-valid']: content_.save()
+            if response['content-valid']:
+                content_.save()
+                response['update-status'] = 'successful'
+                # Check for a new previous version
+                if pk != 'add':
+                    try:
+                        latest_pversion = PreviousVersion.objects \
+                            .filter(entry=pk).latest('created')
+                        if datetime.datetime.utcnow().replace(tzinfo=utc) \
+                            - latest_pversion.created \
+                            < datetime.timedelta(seconds=0.5):
+                            response['pversion'] = {
+                                'id' : latest_pversion.pk,
+                                'modified' : latest_pversion.modified.isoformat(),
+                            }
+                            print response['pversion']
+                    except: response['error'] = str(sys.exc_info())
+
 
             # Content failed validation
             else:

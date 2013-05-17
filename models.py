@@ -104,16 +104,18 @@ class SiteContent(ContentType):
 
 		# Check to see if the content is in the database,
 		# if so, save the previous draft into the history
-		try: 
+		try:
+			# Retrieve database version
 			db_version = SiteContent.objects.get(pk=self.pk)
-			old_version = PreviousVersion(entry=self,
-				content=db_version.content,
-				modified=self.modified)
-			old_version.save()
+			# Check to see if there are any changes
+			if (db_version.content != self.content):
+				old_version = PreviousVersion(entry=self,
+					content=db_version.content,
+					modified=self.modified,
+					created=datetime.datetime.utcnow().replace(tzinfo=utc))
+				old_version.save()
 		except: pass
-
 		self.modified = datetime.datetime.utcnow().replace(tzinfo=utc)
-
 		super(SiteContent, self).save(*args, **kwargs)
 
 
@@ -188,6 +190,8 @@ class PreviousVersion(models.Model):
 	entry = models.ForeignKey(SiteContent, related_name='previous_versions')
 	content = models.TextField('Content', null=True, blank=True)
 	modified = models.DateTimeField('Date Modified', null=True, blank=True)
+	created = models.DateTimeField('Date Previous Version Created', 
+		null=True, blank=True)
 
 	def __unicode__(self):
 		s_ = [self.entry.title, 
