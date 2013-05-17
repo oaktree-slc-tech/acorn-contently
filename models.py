@@ -4,6 +4,7 @@ from django.conf import settings
 from django.db import models
 from django.utils.timezone import utc
 from django.core.files.uploadedfile import InMemoryUploadedFile
+from django.contrib.sites.models import Site
 
 from django.dispatch import receiver
 from django.db.models.signals import post_delete
@@ -62,20 +63,29 @@ def resizeImage(image_, size_):
 	return rfile
 
 
-class SiteContent(models.Model):
-	'''Model used for HTML site content'''
+class ContentType(models.Model):
+	'''Base model used for HTML site content. Abstract type. For site content
+		meant to be inherited, use one of the specific content types (such as
+		SiteContent).'''
 
 	title = models.CharField(max_length=512)
 	url_stub = models.CharField('Permalink', 
 		max_length=128, null=True, blank=True)
-	content_abstract = models.TextField('Summary', 
-		null=True, blank=True)
-	content = models.TextField('Content', 
-		null=True, blank=True)
+	site = models.ManyToManyField(Site)
 	created = models.DateTimeField('Date Created', editable=False)
 	modified = models.DateTimeField('Date Modified', 
 		null=True, blank=True, editable=False)
 	published = models.NullBooleanField('Show?')
+
+	class Meta:
+		abstract = True
+
+
+class SiteContent(ContentType):
+	'''Model used for HTML site content'''
+
+	content_abstract = models.TextField('Summary',  null=True, blank=True)
+	content = models.TextField('Content',  null=True, blank=True)
 
 	class Meta:
 		verbose_name = 'HTML'

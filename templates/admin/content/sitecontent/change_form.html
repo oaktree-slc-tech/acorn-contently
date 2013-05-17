@@ -1,8 +1,45 @@
 {% extends "admin/change_form.html" %}
-<h1>Hello There!</h1>
+{% block coltype%}colMS{% endblock %}
+
+{% block extrahead %}
+{{ block.super }}
+{% include "content-js-templates.html" %}
+{% endblock %}
 
 {% load previous_versions %}
 
+{% block field_sets %}
+{% for fieldset in adminform %}
+{% if 'content-main' in fieldset.classes %}
+{% include 'admin/includes/fieldset.html' %}
+{% endif %}
+{% endfor %}
+{% endblock %}
+
 {% block after_field_sets %}
 	{% if object_id %}{% display_previous_versions object_id %}{% endif %}
+{% endblock %}
+
+{% block submit_buttons_bottom %}
+<div class="submit-row">
+	{% if adminform.form.instance.pk %}
+	<p class="deletelink-box" >
+		<a class="deletelink" href="delete/" >Delete</a>
+	</p>
+	{% endif %}
+	<input type="submit" name="_continue" value="Save and continue editing" 
+		ajax-url='ajax/'/>
+	<input class="default" type="submit" name="_save" value="Save" 
+		ajax-url='ajax/' />
+</div>
+{% endblock %}
+
+{% block sidebar %}
+<div id="content-related">
+{% for fieldset in adminform %}
+{% if 'sidebar' in fieldset.classes %}
+{% include 'admin/includes/fieldset.html' %}
+{% endif %}
+{% endfor %}
+</div>
 {% endblock %}

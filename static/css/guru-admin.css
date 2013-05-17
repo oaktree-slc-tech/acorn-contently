@@ -1,0 +1,21 @@
+#id_title, #id_url_stub, #id_content_abstract {
+	width: 99%;
+}
+
+#id_content_abstract {
+	resize: vertical;
+}
+
+.sitecontent_form { width: 100%; }
+
+.sitecontent_form.data-supplemental { display:none; }
+
+.field-title input { font-size: 14pt; }
+
+.field-site label, .field-title label {display: none;}
+.field-site ul {
+	margin-left: -10px;
+	width: 100%;}
+.field-site ul li {	
+	list-style-type: none; }
+.field-site ul li input { margin-right: 7.5px; }
