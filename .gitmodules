@@ -7,3 +7,6 @@
 [submodule "static/js/redactor"]
 	path = static/js/redactor
 	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Redactor
+[submodule "static/js/noty"]
+	path = static/js/noty
+	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Noty
