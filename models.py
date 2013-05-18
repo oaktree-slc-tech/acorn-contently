@@ -71,7 +71,6 @@ class ContentType(models.Model):
 	title = models.CharField(max_length=512)
 	url_stub = models.CharField('Permalink', 
 		max_length=128, null=True, blank=True)
-	site = models.ManyToManyField(Site)
 	created = models.DateTimeField('Date Created', editable=False)
 	modified = models.DateTimeField('Date Modified', 
 		null=True, blank=True, editable=False)
@@ -90,6 +89,7 @@ class ContentType(models.Model):
 class SiteCategory(ContentType):
 
 	description = models.CharField(max_length=512)
+	site = models.ManyToManyField(Site)
 
 	class Meta:
 		verbose_name = 'Category'

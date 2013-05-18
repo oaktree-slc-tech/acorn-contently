@@ -71,11 +71,9 @@ class ContentForm(forms.ModelForm):
         attrs={'placeholder':'Article title', 'class' : 'changecontent'}))
     content_abstract = forms.CharField(label="Summary", 
         widget=forms.Textarea(
-            attrs={'rows':'1', 'cols':'50', 'class' : 'changecontent'}), 
+            attrs={'rows':'4', 'cols':'50', 'class' : 'changecontent'}), 
         required=False)
     content = forms.CharField(widget=RedactorWidget)
-    site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
-        widget = forms.CheckboxSelectMultiple())
     category = forms.ModelMultipleChoiceField(queryset = SiteCategory.objects.all(),
         widget = forms.CheckboxSelectMultiple(attrs = {'class' : 'changecontent'}))
     url_stub = forms.CharField(label="Article URL", widget=forms.TextInput(
@@ -84,7 +82,7 @@ class ContentForm(forms.ModelForm):
 
 
 class CategoryAdmin(admin.ModelAdmin):
-    list_display = ('title', 'description')
+    list_display = ('title', 'description', 'url_stub')
     form = CategoryForm
     fieldsets = (
             (None, {
@@ -104,8 +102,7 @@ class ContentAdmin(admin.ModelAdmin):
             }),
             ('Website Options', {
                 'classes' : ('sidebar', 'data-supplemental', 'admin_changecontent'),
-                'fields' : ('site', 'category', 
-                    'content_abstract',  'url_stub', ),
+                'fields' : ('category', 'content_abstract',  'url_stub', ),
             }),
         )
     search_fields = ('title','content','url_stub')
