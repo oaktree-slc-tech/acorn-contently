@@ -80,12 +80,32 @@ class ContentType(models.Model):
 	class Meta:
 		abstract = True
 
+	def save(self, *args, **kwargs):
+		'''Save entry and a created timestamp'''
+		if not self.created:
+			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
+		super(ContentType, self).save(*args, **kwargs)
+
+
+class SiteCategory(ContentType):
+
+	description = models.CharField(max_length=512)
+
+	class Meta:
+		verbose_name = 'Category'
+		verbose_name_plural = 'Web Site Categories'
+
+	def __unicode__(self):
+		s_ = [self.title]
+		return ' : '.join(s_)
+
 
 class SiteContent(ContentType):
 	'''Model used for HTML site content'''
 
 	content_abstract = models.TextField('Summary',  null=True, blank=True)
 	content = models.TextField('Content',  null=True, blank=True)
+	category = models.ManyToManyField(SiteCategory)
 
 	class Meta:
 		verbose_name = 'HTML'
@@ -97,10 +117,6 @@ class SiteContent(ContentType):
 
 	def save(self, *args, **kwargs):
 		'''Save a copy of the content'''
-
-		# Add created and modified times
-		if not self.created:
-			self.created = datetime.datetime.utcnow().replace(tzinfo=utc)
 
 		# Check to see if the content is in the database,
 		# if so, save the previous draft into the history

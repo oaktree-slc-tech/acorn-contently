@@ -64,8 +64,13 @@ function initFormSubmit() {
 function saveArticle(update_control) {
 	var article_data = $('fieldset').serialize();
 	// Submit data to server
-	$.post(update_control.attr('ajax-url'), article_data, function(data){
-		processArticleUpdate(data, update_control);
+	var arequest = $.post(update_control.attr('ajax-url'), article_data,
+		function(data){
+			console.log('Response Received: ' + data);
+			processArticleUpdate(data, update_control);
+		});
+	arequest.fail(function(data){
+		console.log('Request Failed');
 	});
 }
 

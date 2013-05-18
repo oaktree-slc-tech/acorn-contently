@@ -1,5 +1,9 @@
-#id_title, #id_url_stub, #id_content_abstract {
+#id_title, #id_url_stub.changecontent, 
+#id_content_abstract.changecontent {
 	width: 99%;
+}
+#id_description {
+	width: 75%;
 }
 
 #id_content_abstract {
@@ -8,17 +12,26 @@
 
 .sitecontent_form { width: 100%; }
 
-.sitecontent_form.data-supplemental { display:none; }
-
 .field-title input { font-size: 14pt; }
 
-.field-site label, .field-title label {display: none;}
-.field-site ul {
-	margin-left: -10px;
+.field-title label { display: none; }
+.admin_changecontent .field-site div > label,
+.admin_changecontent .field-category div > label {
+	display: block; 
+	width: 100%; 
+	margin-bottom: 5px;
+}
+.admin_changecontent .field-site ul, .field-category ul {
+	margin-left: -2.5px;
 	width: 100%;}
-.field-site ul li {	
-	list-style-type: none; }
-.field-site ul li input { margin-right: 7.5px; }
+.field-site li, .field-category li {
+	list-style-type: none; 
+}
+.admin_changecontent .field-site li input, 
+.admin_changecontent .field-category li input 
+{ 
+	margin-right: 7.5px; 
+}
 modified {
 	margin-right: 25px;
 }

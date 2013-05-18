@@ -6,7 +6,7 @@ from django.conf.urls import patterns, include, url
 from django.http import HttpResponse
 
 # Model Imports
-from models import SiteContent, SiteImage, PreviousVersion
+from models import SiteCategory, SiteContent, SiteImage, PreviousVersion
 from django.contrib.sites.models import Site
 from django.utils.timezone import utc
 
@@ -39,39 +39,78 @@ class RedactorWidget(forms.Textarea):
             }
 
 
-class ContentForm(forms.ModelForm):
+class CategoryForm(forms.ModelForm):
 
     class Meta:
-        model = SiteContent
+        model = SiteCategory
 
     class Media:
         css = {
             'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
-            }
+        }
 
-    title = forms.CharField(widget=forms.TextInput(attrs={'placeholder':'Article title'}))
+    title = forms.CharField(widget=forms.TextInput(
+        attrs={'placeholder':'Category title'}))
+    site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
+        widget = forms.CheckboxSelectMultiple())
+    url_stub = forms.CharField(label="Category URL", widget=forms.TextInput(
+        {'placeholder' : 'Category URL Stub'}))
+
+
+class ContentForm(forms.ModelForm):
+
+    class Media:
+        css = {
+            'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
+        }
+
+    class Meta:
+        model = SiteContent
+
+    title = forms.CharField(widget=forms.TextInput(
+        attrs={'placeholder':'Article title', 'class' : 'changecontent'}))
     content_abstract = forms.CharField(label="Summary", 
-        widget=forms.Textarea(attrs={'rows':'1', 'cols':'50'}), required=False)
+        widget=forms.Textarea(
+            attrs={'rows':'1', 'cols':'50', 'class' : 'changecontent'}), 
+        required=False)
     content = forms.CharField(widget=RedactorWidget)
     site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
         widget = forms.CheckboxSelectMultiple())
+    category = forms.ModelMultipleChoiceField(queryset = SiteCategory.objects.all(),
+        widget = forms.CheckboxSelectMultiple(attrs = {'class' : 'changecontent'}))
+    url_stub = forms.CharField(label="Article URL", widget=forms.TextInput(
+        attrs = {'class' : 'changecontent', 'placeholder' : 'Article URL Stub'}))
+
+
+
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = ('title', 'description')
+    form = CategoryForm
+    fieldsets = (
+            (None, {
+                'classes' : ('content-main', 'admin_changecategory'),
+                'fields' : ('title', 'description', 
+                    ('site', 'url_stub'))
+            }),
+        )
 
 
 class ContentAdmin(admin.ModelAdmin):
     date_hierarchy = 'created'
     fieldsets = (
             ('Article Text', {
-                'classes' : ('content-main',),
+                'classes' : ('content-main', 'admin_changecontent'),
                 'fields' : ('title', 'content', )
             }),
             ('Website Options', {
-                'classes' : ('sidebar', 'data-supplemental'),
-                'fields' : ('site', 'content_abstract',  'url_stub', ),
+                'classes' : ('sidebar', 'data-supplemental', 'admin_changecontent'),
+                'fields' : ('site', 'category', 
+                    'content_abstract',  'url_stub', ),
             }),
         )
     search_fields = ('title','content','url_stub')
     form = ContentForm
-    list_display = ( 'title', 'url_stub' )
+    list_display = ( 'title',)
 
     def get_urls(self):
         urls = super(ContentAdmin, self).get_urls()
@@ -123,5 +162,6 @@ class ContentAdmin(admin.ModelAdmin):
         return HttpResponse(json.dumps(response))
 
 
+admin.site.register(SiteCategory, CategoryAdmin)
 admin.site.register(SiteContent, ContentAdmin)
 admin.site.register(SiteImage)
