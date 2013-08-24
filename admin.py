@@ -1,4 +1,4 @@
-import json, sys, datetime, content
+import json, sys, datetime, content, traceback
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -26,6 +26,7 @@ class RedactorWidget(forms.Textarea):
                 settings.STATIC_URL + 'js/noty/jquery.noty.js',
                 settings.STATIC_URL + 'js/noty/layouts/bottom.js',
                 settings.STATIC_URL + 'js/noty/themes/default.js',
+                settings.STATIC_URL + 'js/guru-noty.theme.js',
                 settings.STATIC_URL + 'js/guru-noty.js',
                 settings.STATIC_URL + 'js/redactor/redactor.js',
                 settings.STATIC_URL + 'js/lightview/js/spinners/spinners.min.js',
@@ -107,7 +108,7 @@ class ContentAdmin(admin.ModelAdmin):
         )
     search_fields = ('title','content','url_stub')
     form = ContentForm
-    list_display = ( 'title','content_abstract')
+    list_display = ( 'title','content_abstract', 'url_stub')
     list_filter = ('category',)
 
     def get_urls(self):
@@ -133,6 +134,7 @@ class ContentAdmin(admin.ModelAdmin):
             if response['content-valid']:
                 content_.save()
                 response['update-status'] = 'successful'
+                
                 # Check for a new previous version
                 if pk != 'add':
                     try:
@@ -144,9 +146,7 @@ class ContentAdmin(admin.ModelAdmin):
                                 'id' : latest_pversion.pk,
                                 'modified' : latest_pversion.modified.isoformat(),
                             }
-                            print response['pversion']
-                    except: response['error'] = str(sys.exc_info())
-
+                    except PreviousVersion.DoesNotExist: pass
 
             # Content failed validation
             else:

@@ -3,7 +3,7 @@ function setupNoty() {
 	// Setup Noty Default Options
 	$.noty.defaults = {
 		layout: 'bottom', 
-		theme: 'defaultTheme',
+		theme: 'guruLabsTheme',
 		type: 'alert',
 		dismissQueue: true, // If you want to use queue feature set this true
 		template: '<div class="noty_message"><span class="noty_text"></span><div class="noty_close"></div></div>',
