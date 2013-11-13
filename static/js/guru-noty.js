@@ -1,7 +1,7 @@
 
-function setupNoty() {
-	// Setup Noty Default Options
-	$.noty.defaults = {
+function setupNoty(options) {
+	options || (options = {});
+	_.defaults(options, {
 		layout: 'bottom', 
 		theme: 'guruLabsTheme',
 		type: 'alert',
@@ -24,5 +24,7 @@ function setupNoty() {
 		modal: false,
 		closeWith: ['click'],
 		buttons: false,
-	}
+	});
+	// Setup Noty Default Options
+	$.noty.defaults = options;
 }

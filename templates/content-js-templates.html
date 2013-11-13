@@ -7,24 +7,4 @@
 	</ul>
 </script>
 
-<script id="previousVersionTemplate" type="text/x-template">
-	<% if (container_div) {%>
-		<div id="pversions-container">
-		<h2>Previous Versions</h2>
-	<% } %>
-	<blockquote>
-		<modified><%= pversion.modified %></modified>
-		<a href="/content/pversion/view/<%= pversion.id %>"
-			class="lightview"
-			data-lightview-type="ajax"
-			data-lightview-group="pversion-view"
-			data-lightview-options="skin: 'mac', slideshow: false, afterUpdate: setupEditorHandlers">View</a> |
-		<a href="/content/pversion/restore/<%= pversion.id %>"
-			class="pversions-restore">Restore</a> | 
-		<a href="/content/pversion/delete/<%= pversion.id %>"
-			class="pversions-delete">Delete</a>
-	</blockquote>
-	<% if (container_div) {%>
-		</div>
-	<% } %>
-</script>
+{% include 'includes/pversions.js.templates.html' %}

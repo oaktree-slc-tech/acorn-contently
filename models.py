@@ -1,5 +1,7 @@
-import os, sys, datetime, StringIO, \
-	mimetypes, tempfile, content
+import os, sys, datetime, StringIO, mimetypes, tempfile, content
+
+from itertools import chain
+
 from django.conf import settings
 from django.db import models
 from django.utils.timezone import utc
@@ -9,7 +11,12 @@ from django.contrib.sites.models import Site
 from django.dispatch import receiver
 from django.db.models.signals import post_delete
 
+# Tree Traversal
+from mptt.models import MPTTModel, TreeForeignKey
+
 from PIL import Image
+
+from .errors import OperationError
 
 IMAGE_ENCODING_TYPES = {
 	'JPG' : 'JPEG',
@@ -18,6 +25,37 @@ IMAGE_ENCODING_TYPES = {
 	'TIF' : 'TIFF',
 	'TIFF' : 'TIFF',
 }
+
+# Model helper methods
+
+def convert2int(value):
+	
+	# Convert value to integer
+	if type(value) == int: pass
+	else: value = int(value)
+	
+	# Verify conversion
+	if type(value) != int:
+		raise OperationError('Unable to convert object to integer',
+			error_code='incomplete-operation',
+			user_message='Unable to convert the value to an integer',
+			http_code=409)
+
+	return value
+
+
+def update_model_data(cobject, field, value):
+	'''Update the model data with the provided value'''
+
+	# Verify that the field is in the model, update value
+	if field in cobject.__dict__.keys():
+		cobject.__dict__[field] = value
+	else:
+		raise OperationError('Unable to update model property',
+			error_code='invalid-attribute',
+			user_message='Unable to update the model property. '
+				+ 'Field %s does not exist' % str(field),
+			http_code=409)
 
 
 def resizeImage(image_, size_):
@@ -62,11 +100,13 @@ def resizeImage(image_, size_):
 
 	return rfile
 
+PUBLISHED_DRAFT = (
+	(True, 'Published'),
+	(False, 'Draft'),
+)
 
 class ContentType(models.Model):
-	'''Base model used for HTML site content. Abstract type. For site content
-		meant to be inherited, use one of the specific content types (such as
-		SiteContent).'''
+	'''Base model used for HTML site content'''
 
 	title = models.CharField(max_length=512)
 	url_stub = models.CharField('Permalink', 
@@ -74,16 +114,79 @@ class ContentType(models.Model):
 	created = models.DateTimeField('Date Created', editable=False)
 	modified = models.DateTimeField('Date Modified', 
 		null=True, blank=True, editable=False)
-	published = models.NullBooleanField('Show?')
+	published = models.BooleanField('Published/Draft', default=False, choices=PUBLISHED_DRAFT)
 
 	class Meta:
 		abstract = True
 
 	def save(self, *args, **kwargs):
 		'''Save entry and a created timestamp'''
-		if not self.created:
-			self.created = content.utcNow()
+		if not self.created: self.created = content.utcNow()
+		self.modified = content.utcNow()
 		super(ContentType, self).save(*args, **kwargs)
+
+	@property
+	def urlstub(self):
+		return self.url_stub if self.url_stub is not None \
+			else self.title.lower().strip('''!@#$%^&*'"()[];:<>,?+''').replace(' ', '-')
+
+	def __unicode__(self): return ' : '.join((self.title,))
+
+	def updateData(self, field, value):
+		'''Update the page with the provided data'''
+		update_model_data(self, field, value)
+
+
+class SimpleHtmlContent(MPTTModel, ContentType):
+	'''Simple content model which provides a simple model that can be used for HTML content'''
+	content = models.TextField('Conent', null=True, blank=True)
+	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
+
+	# Field types
+	datetime_fields = ('created', 'modified')
+	boolean_fields = ('published',)
+
+	class Meta: 
+		abstract = True
+
+
+class SitePage(MPTTModel, ContentType):
+	'''Content model which can link to multiple types of content including HTML, images, 
+		videos, and others. Linked content should inherit from the ContentBlock type.'''
+	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
+	
+	# Field types
+	datetime_fields = ('created', 'modified')
+	boolean_fields = ('published',)
+
+	class Meta:
+		abstract = True
+
+	@property
+	def pagecontent(self):
+		pcontent = []
+		for contentmodel in self.content_models:
+			pcontent.append(contentmodel.objects.filter(article=self))
+		return sorted(list(chain(*pcontent)), key=lambda block: block.order)
+
+
+class ContentBlock(models.Model):
+	order = models.PositiveIntegerField(help_text='Order of the content', default=0);
+	content = models.TextField('Content', null=True, blank=True)
+
+	class Meta:
+		abstract = True
+		ordering = ('order',)
+
+	integer_fields = ('order',)
+
+	def updateData(self, field, value):
+		'''Update the content block with the provided data'''
+
+		# Verify data type and convert (if needed)
+		if field in self.integer_fields: value = convert2int(value)
+		# Update the model data
+		update_model_data(self, field, value)
 
 
 class SiteCategory(ContentType):
@@ -136,7 +239,7 @@ class SiteContent(ContentType):
 
 
 class SiteImage(models.Model):
-	'''Model used for HTML image content'''
+	'''Model used for image content'''
 
 	title = models.CharField(max_length=512)
 	alt_text = models.CharField(max_length=256, null=True, blank=True)
@@ -201,15 +304,20 @@ def deleteImages_postDelete(sender, instance, using, **kwargs):
 
 
 class PreviousVersion(models.Model):
-	'''Model used to store previous version of HTML site content'''
-
-	entry = models.ForeignKey(SiteContent, related_name='previous_versions')
 	content = models.TextField('Content', null=True, blank=True)
 	modified = models.DateTimeField('Date Modified', null=True, blank=True)
 	created = models.DateTimeField('Date Previous Version Created', 
 		null=True, blank=True)
 
+	class Meta:
+		abstract = True
+
+
+class ContentPreviousVersion(models.Model):
+	'''Model used to store previous version of HTML site content'''
+
+	entry = models.ForeignKey(SiteContent, related_name='previous_versions')
+
 	def __unicode__(self):
-		s_ = [self.entry.title, 
-			datetime.datetime.strftime(self.modified, '%Y/%m/%d')]
-		return ' : '.join(s_)
+		return ' : '.join(
+			(self.entry.title, datetime.datetime.strftime(self.modified, '%Y/%m/%d')))

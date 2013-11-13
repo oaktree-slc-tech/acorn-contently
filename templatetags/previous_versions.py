@@ -7,5 +7,5 @@ register = template.Library()
 @register.inclusion_tag('pversions-list.html')
 def display_previous_versions(content_id):
 	content = SiteContent.objects.get(id__exact=content_id)
-	pversions = PreviousVersion.objects.filter(entry=content)
+	pversions = ContentPreviousVersion.objects.filter(entry=content)
 	return {'pversions' : pversions}
