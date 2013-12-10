@@ -18,13 +18,14 @@ from guru.admin import SearchModelAdmin, RestModelAdmin
 from guru.admin import parse_request, update_data, operation_results
 
 # Model Imports
-from .models import SiteCategory, SiteContent, SiteImage
-from .models import ContentPreviousVersion as PreviousVersion
+# from .models import SiteCategory, SiteContent, SiteImage
+from .models import SiteCategory, SiteImage
+# from .models import ContentPreviousVersion as PreviousVersion
 from .widgets import AutocompleteSearch
 
 
-class PreviousVersionInline(admin.TabularInline):
-    model = PreviousVersion
+# class PreviousVersionInline(admin.TabularInline):
+#    model = PreviousVersion
 
 
 class RedactorWidget(forms.Textarea):
@@ -87,27 +88,27 @@ class CategoryForm(forms.ModelForm):
         {'placeholder' : 'Category URL Stub'}))
 
 
-class ContentForm(forms.ModelForm):
+# class ContentForm(forms.ModelForm):
 
-    class Media:
-        css = {
-            'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
-        }
+    # class Media:
+    #     css = {
+    #         'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
+    #     }
 
-    class Meta:
-        model = SiteContent
+    # # class Meta:
+    # #    model = SiteContent
 
-    title = forms.CharField(widget=forms.TextInput(
-        attrs={'placeholder':'Article title', 'class' : 'changecontent'}))
-    content_abstract = forms.CharField(label="Summary", 
-        widget=forms.Textarea(
-            attrs={'rows':'4', 'cols':'50', 'class' : 'changecontent'}), 
-        required=False)
-    content = forms.CharField(widget=RedactorWidget)
-    category = forms.ModelMultipleChoiceField(queryset = SiteCategory.objects.all(),
-        widget = forms.CheckboxSelectMultiple(attrs = {'class' : 'changecontent'}))
-    url_stub = forms.CharField(label="Article URL", widget=forms.TextInput(
-        attrs = {'class' : 'changecontent', 'placeholder' : 'Article URL Stub'}))
+    # title = forms.CharField(widget=forms.TextInput(
+    #     attrs={'placeholder':'Article title', 'class' : 'changecontent'}))
+    # content_abstract = forms.CharField(label="Summary", 
+    #     widget=forms.Textarea(
+    #         attrs={'rows':'4', 'cols':'50', 'class' : 'changecontent'}), 
+    #     required=False)
+    # content = forms.CharField(widget=RedactorWidget)
+    # # category = forms.ModelMultipleChoiceField(queryset = SiteCategory.objects.all(),
+    # #    widget = forms.CheckboxSelectMultiple(attrs = {'class' : 'changecontent'}))
+    # url_stub = forms.CharField(label="Article URL", widget=forms.TextInput(
+    #     attrs = {'class' : 'changecontent', 'placeholder' : 'Article URL Stub'}))
 
 
 
@@ -138,8 +139,21 @@ class CategoryAdmin(SearchModelAdmin):
             | Q (title__contains=search_terms.get('term', '')))
 
 
-class ArticleAdmin(RestModelAdmin):
+class ArticleAdminForm(forms.ModelForm):
     category_model = SiteCategory
+
+    @property
+    def searchurl(self):
+        if self.category_model is None:
+            raise OperationError('Category model not defined',
+                error_code='category-model-undefined',
+                http_code=500)
+
+        return reverse('admin:%s-%s-lookup' 
+            % (self.category_model._meta.app_label.lower(), self.category_model._meta.object_name.lower()))
+
+
+class ArticleAdmin(RestModelAdmin):
 
     def createNewObject(self):
         article = self.model(title='Untitled Article')
@@ -156,7 +170,7 @@ class ArticleAdmin(RestModelAdmin):
     def assignCategory(self, article, categoryid, remove=False):
         '''Assign a category to an article'''
         
-        ocategory = self.category_model.objects.get(pk=categoryid)
+        ocategory = self.form.category_model.objects.get(pk=categoryid)
         if remove: article.category.remove(ocategory)
         else: article.category.add(ocategory)
 
@@ -263,71 +277,71 @@ class ContentBlockArticleAdmin(ArticleAdmin):
         return contentblock_urls + urls
 
 
-class ContentAdmin(admin.ModelAdmin):
-    date_hierarchy = 'created'
-    fieldsets = (
-            ('Article Text', {
-                'classes' : ('content-main', 'admin_changecontent'),
-                'fields' : ('title', 'content', )
-            }),
-            ('Website Options', {
-                'classes' : ('sidebar', 'data-supplemental', 'admin_changecontent'),
-                'fields' : ('category', 'content_abstract',  'url_stub', ),
-            }),
-        )
-    search_fields = ('title','content','url_stub')
-    form = ContentForm
-    list_display = ( 'title','content_abstract', 'url_stub')
-    list_filter = ('category',)
+# class ContentAdmin(admin.ModelAdmin):
+#     date_hierarchy = 'created'
+#     fieldsets = (
+#             ('Article Text', {
+#                 'classes' : ('content-main', 'admin_changecontent'),
+#                 'fields' : ('title', 'content', )
+#             }),
+#             ('Website Options', {
+#                 'classes' : ('sidebar', 'data-supplemental', 'admin_changecontent'),
+#                 'fields' : ('category', 'content_abstract',  'url_stub', ),
+#             }),
+#         )
+#     search_fields = ('title','content','url_stub')
+#     form = ContentForm
+#     list_display = ( 'title','content_abstract', 'url_stub')
+#     list_filter = ('category',)
 
-    def get_urls(self):
-        urls = super(ContentAdmin, self).get_urls()
-        ajax_urls = patterns('',
-            (r'^(?P<pk>.+)/ajax/$', self.admin_site.admin_view(self.ajaxRequest)),
-        )
-        return ajax_urls + urls
+#     def get_urls(self):
+#         urls = super(ContentAdmin, self).get_urls()
+#         ajax_urls = patterns('',
+#             (r'^(?P<pk>.+)/ajax/$', self.admin_site.admin_view(self.ajaxRequest)),
+#         )
+#         return ajax_urls + urls
 
-    def ajaxRequest(self, request, pk=None):
-        response = {}
+    # def ajaxRequest(self, request, pk=None):
+    #     response = {}
 
-        # Process posted data
-        if request.method == 'POST':
-            # Parse model and determine whether the submitted data is valid
-            if pk != 'add':
-                content_record = SiteContent.objects.get(pk=pk)
-            else: content_record = None
-            content_ = ContentForm(data=request.POST, instance=content_record)
-            response['content-valid'] = content_.is_valid()
+    #     # Process posted data
+    #     if request.method == 'POST':
+    #         # Parse model and determine whether the submitted data is valid
+    #         if pk != 'add':
+    #             content_record = SiteContent.objects.get(pk=pk)
+    #         else: content_record = None
+    #         content_ = ContentForm(data=request.POST, instance=content_record)
+    #         response['content-valid'] = content_.is_valid()
             
-            # Save content to database
-            if response['content-valid']:
-                content_.save()
-                response['update-status'] = 'successful'
+    #         # Save content to database
+    #         if response['content-valid']:
+    #             content_.save()
+    #             response['update-status'] = 'successful'
                 
-                # Check for a new previous version
-                if pk != 'add':
-                    try:
-                        latest_pversion = PreviousVersion.objects \
-                            .filter(entry=pk).latest('created')
-                        if content.utcNow() - latest_pversion.created \
-                            < datetime.timedelta(seconds=0.5):
-                            response['pversion'] = {
-                                'id' : latest_pversion.pk,
-                                'modified' : latest_pversion.modified.isoformat(),
-                            }
-                    except PreviousVersion.DoesNotExist: pass
+    #             # Check for a new previous version
+    #             if pk != 'add':
+    #                 try:
+    #                     latest_pversion = PreviousVersion.objects \
+    #                         .filter(entry=pk).latest('created')
+    #                     if content.utcNow() - latest_pversion.created \
+    #                         < datetime.timedelta(seconds=0.5):
+    #                         response['pversion'] = {
+    #                             'id' : latest_pversion.pk,
+    #                             'modified' : latest_pversion.modified.isoformat(),
+    #                         }
+    #                 except PreviousVersion.DoesNotExist: pass
 
-            # Content failed validation
-            else:
-                response['form-errors'] = content_.errors
-                response['result'] = 'failed'
+    #         # Content failed validation
+    #         else:
+    #             response['form-errors'] = content_.errors
+    #             response['result'] = 'failed'
         
-        # Invalid request
-        else: response['error'] = 'Inavlid request'
+    #     # Invalid request
+    #     else: response['error'] = 'Inavlid request'
         
-        return HttpResponse(json.dumps(response))
+    #     return HttpResponse(json.dumps(response))
 
 
-admin.site.register(SiteCategory, CategoryAdmin)
-admin.site.register(SiteContent, ContentAdmin)
+# admin.site.register(SiteCategory, CategoryAdmin)
+# admin.site.register(SiteContent, ContentAdmin)
 admin.site.register(SiteImage)

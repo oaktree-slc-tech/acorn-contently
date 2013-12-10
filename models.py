@@ -12,6 +12,7 @@ from django.dispatch import receiver
 from django.db.models.signals import post_delete
 
 # Tree Traversal
+from guru.helpers import convert2int
 from mptt.models import MPTTModel, TreeForeignKey
 
 from PIL import Image
@@ -25,23 +26,6 @@ IMAGE_ENCODING_TYPES = {
 	'TIF' : 'TIFF',
 	'TIFF' : 'TIFF',
 }
-
-# Model helper methods
-
-def convert2int(value):
-	
-	# Convert value to integer
-	if type(value) == int: pass
-	else: value = int(value)
-	
-	# Verify conversion
-	if type(value) != int:
-		raise OperationError('Unable to convert object to integer',
-			error_code='incomplete-operation',
-			user_message='Unable to convert the value to an integer',
-			http_code=409)
-
-	return value
 
 
 def update_model_data(cobject, field, value):
@@ -111,7 +95,8 @@ class ContentType(models.Model):
 	title = models.CharField(max_length=512)
 	url_stub = models.CharField('Permalink', 
 		max_length=128, null=True, blank=True)
-	created = models.DateTimeField('Date Created', editable=False)
+	created = models.DateTimeField('Date Created',
+		auto_now_add=True, null=True, blank=True, editable=False)
 	modified = models.DateTimeField('Date Modified', 
 		null=True, blank=True, editable=False)
 	published = models.BooleanField('Published/Draft', default=False, choices=PUBLISHED_DRAFT)
@@ -123,6 +108,7 @@ class ContentType(models.Model):
 		'''Save entry and a created timestamp'''
 		if not self.created: self.created = content.utcNow()
 		self.modified = content.utcNow()
+		if not self.url_stub: self.url_stub = self.urlstub
 		super(ContentType, self).save(*args, **kwargs)
 
 	@property
@@ -195,6 +181,7 @@ class SiteCategory(ContentType):
 	site = models.ManyToManyField(Site)
 
 	class Meta:
+		abstract = True
 		verbose_name = 'Category'
 		verbose_name_plural = 'Web Site Categories'
 
@@ -203,39 +190,39 @@ class SiteCategory(ContentType):
 		return ' : '.join(s_)
 
 
-class SiteContent(ContentType):
-	'''Model used for HTML site content'''
+# class SiteContent(ContentType):
+#	'''Model used for HTML site content'''
 
-	content_abstract = models.TextField('Summary',  null=True, blank=True)
-	content = models.TextField('Content',  null=True, blank=True)
-	category = models.ManyToManyField(SiteCategory)
+#	content_abstract = models.TextField('Summary',  null=True, blank=True)
+#	content = models.TextField('Content',  null=True, blank=True)
+#	category = models.ManyToManyField(SiteCategory)
 
-	class Meta:
-		verbose_name = 'HTML'
-		verbose_name_plural = 'Pages and Articles'
+#	class Meta:
+#		verbose_name = 'HTML'
+#		verbose_name_plural = 'Pages and Articles'
 
-	def __unicode__(self):
-		s_ = [self.title]
-		return ' : '.join(s_)
+#	def __unicode__(self):
+#		s_ = [self.title]
+#		return ' : '.join(s_)
 
-	def save(self, *args, **kwargs):
-		'''Save a copy of the content'''
+#	def save(self, *args, **kwargs):
+#		'''Save a copy of the content'''
 
 		# Check to see if the content is in the database,
 		# if so, save the previous draft into the history
-		try:
+#		try:
 			# Retrieve database version
-			db_version = SiteContent.objects.get(pk=self.pk)
+#			db_version = SiteContent.objects.get(pk=self.pk)
 			# Check to see if there are any changes
-			if (db_version.content != self.content):
-				old_version = PreviousVersion(entry=self,
-					content=db_version.content,
-					modified=self.modified,
-					created=content.utcNow())
-				old_version.save()
-		except: pass
-		self.modified = content.utcNow()
-		super(SiteContent, self).save(*args, **kwargs)
+#			if (db_version.content != self.content):
+#				old_version = PreviousVersion(entry=self,
+#					content=db_version.content,
+#					modified=self.modified,
+#					created=content.utcNow())
+#				old_version.save()
+#		except: pass
+#		self.modified = content.utcNow()
+#		super(SiteContent, self).save(*args, **kwargs)
 
 
 class SiteImage(models.Model):
@@ -313,11 +300,11 @@ class PreviousVersion(models.Model):
 		abstract = True
 
 
-class ContentPreviousVersion(models.Model):
-	'''Model used to store previous version of HTML site content'''
+# class ContentPreviousVersion(models.Model):
+#	'''Model used to store previous version of HTML site content'''
 
-	entry = models.ForeignKey(SiteContent, related_name='previous_versions')
+#	entry = models.ForeignKey(SiteContent, related_name='previous_versions')
 
-	def __unicode__(self):
-		return ' : '.join(
-			(self.entry.title, datetime.datetime.strftime(self.modified, '%Y/%m/%d')))
+#	def __unicode__(self):
+#		return ' : '.join(
+#			(self.entry.title, datetime.datetime.strftime(self.modified, '%Y/%m/%d')))

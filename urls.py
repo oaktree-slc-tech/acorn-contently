@@ -9,10 +9,10 @@ TEMPLATE_CONTEXT_PROCESSORS = (
 urlpatterns = patterns('content.views',
 	url(r'^images/upload$', 'uploadNewImage'),
 	url(r'^images/recent/(?P<timeperiod>.+)$', 'recentImages'),
-	url(r'^pversion/view/(?P<pk>.+)$', 
-		DetailView.as_view(
-			model=PreviousVersion,
-			template_name='pversions-view.html',
-			context_object_name='pversion'), name='pversion-view'),
-	url(r'^pversion/(?P<action>.+)/(?P<pvid>.+)$', 'previousVersion'),
+	# url(r'^pversion/view/(?P<pk>.+)$', 
+	#	DetailView.as_view(
+	#		model=PreviousVersion,
+	#		template_name='pversions-view.html',
+	#		context_object_name='pversion'), name='pversion-view'),
+	# url(r'^pversion/(?P<action>.+)/(?P<pvid>.+)$', 'previousVersion'),
 	)
