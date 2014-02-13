@@ -17,7 +17,7 @@ from mptt.models import MPTTModel, TreeForeignKey
 
 from PIL import Image
 
-from .errors import OperationError
+from guru.errors import OperationError
 
 IMAGE_ENCODING_TYPES = {
 	'JPG' : 'JPEG',
