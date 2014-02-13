@@ -1,3 +1,3 @@
 [submodule "static/js/redactor"]
 	path = static/js/redactor
-	url = ssh://roakes@thor.gurulabs.com/home/roakes/Developer/Resources/HTML5/Redactor
+	url = http://dev.oak-tree.us/guru-frontend/redactor.editor.git
