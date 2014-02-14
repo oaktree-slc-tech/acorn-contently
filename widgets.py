@@ -1,82 +1,74 @@
 from django.conf import settings
+from guru.widgets import class_options_string, append2class, AutocompleteSearch
 from django import forms
 
-# Helper Methods
-def class_options_string(attrs):
-	class_options = []
-	for field in attrs.keys():
-		field_val = attrs[field]
-		fieldstr = '%s="%s"' % (str(field), str(field_val))
-		class_options.append(fieldstr)
+REDACTOR_COREJS = (
+    settings.STATIC_URL + 'js/jquery/jquery-1.9.min.js',
+    settings.STATIC_URL + 'js/jquery/underscore-1.4.min.js',
+    settings.STATIC_URL + 'js/jquery/backbone-1.0.min.js',
+    settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
+    settings.STATIC_URL + 'js/guru.ajax-init.js',
+    settings.STATIC_URL + 'js/redactor/redactor.js',
+)
+REDACTOR_CORECSS = (
+    settings.STATIC_URL + 'js/redactor/redactor.css',
+    settings.STATIC_URL + 'js/redactor/redactor.extra.css',
+    settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
+    settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
+)
+REDACTOR_ADMINCSS = (
+    settings.STATIC_URL + 'js/redactor/redactor.admin.css',
+    settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
+)
 
-	return ' '.join(class_options)
+REDACTOR_BACKBONEJS = (
+    settings.STATIC_URL + 'js/cms.base.js',
+    settings.STATIC_URL + 'js/cms.category.js',
+    settings.STATIC_URL + 'js/content.editor.js',
+)
+REDACTOR_BASICINIT = (
+    settings.STATIC_URL + 'js/content/init.redactor.basic.js',
+)
 
-def append2class(attrs, class_args=[]):
-	'''Append a list of additional class names to the attributes for the element'''
-	if attrs.get('class'): class_args.insert(0, attrs.get('class'))
-	attrs['class'] = ' '.join(class_args)
+    
+class RedactorWidget(forms.Textarea):
+
+    classtag = 'redactor-edit'
+
+    class Media :
+
+        js = REDACTOR_COREJS + REDACTOR_BASICINIT
+        css = {
+            'all' : REDACTOR_CORECSS,
+        }
+
+    def __init__(self, *args, **kwargs):
+
+        # Add redactor-edit to the class list
+        if kwargs.get('attrs'):
+            if kwargs.get('attrs').get('class'):
+                pclass = kwargs.get('attrs').get('class')
+            else: pclass = ''
+            classlist = ' '.join((pclass, self.classtag))
+        else:
+            kwargs['attrs'] = {}
+            classlist = self.classtag
+        kwargs['attrs']['class'] = classlist
+
+        # Initialize the widget
+        super(forms.Textarea, self).__init__(*args, **kwargs)
 
 
-AUTOSEARCH_INPUT_BASE = '''<div id="%(autocomplete_name)s" class="%(autocomplete_class)s">\n''' \
-	+ '''<input %(autocomplete_attrs)s type="text" />\n'''\
-	+ '''<ul class="%(autocomplete_results_class)s"></ul>\n''' \
-	+ '''<ul class="%(autocomplete_fieldvalues_class)s">\n%(autocomplete_fieldvalues)s</ul>\n'''\
-	+ '''</div>'''
-AUTOCOMPLETE_OPTION_BASE = '''<li value=%s class=%s>\n''' \
-	+ '''<div class="label">%s</div>\n''' \
-	+ '''<a class="%s" href="#"></a></li>\n'''
-
-
-class AutocompleteSearch(forms.CheckboxSelectMultiple):
-
-    classtag = 'autocomplete-search'
-    item_classtag = 'field-value'
-    searchresults_tag = 'search-results'
-    fieldvalues_tag = 'field-values'
-    removevalue_tag = 'cmsremove'
+class RedactorAdminWidget(RedactorWidget):
 
     class Media:
-    	css = {
-        'all' : ( settings.STATIC_URL + 'js/jquery/ui/themes/base/jquery.ui.autocomplete.css', ),
+        js = REDACTOR_COREJS + REDACTOR_BASICINIT
+        css = {
+            'all' : REDACTOR_CORECSS + REDACTOR_ADMINCSS,
         }
-        js = (
-            settings.STATIC_URL + 'js/jquery/ui/ui/jquery-ui.js',
-            settings.STATIC_URL + 'js/cms.base.js',
-            settings.STATIC_URL + 'js/cms.category.js',
-        )
-
-    def render(self, *args, **kwargs):
-        print args, kwargs
-        
-        # Autocomplete attributes
-        fname, fvalues = args
-        if not fvalues: fvalues = []
-        attrs = kwargs.get('attrs', {})
-        attrs['name'] = fname
-        attrs.update(self.attrs)
-        append2class(attrs, [self.classtag,])
-        if not attrs.get('placeholder'): attrs['placeholder'] = 'Enter search text'
-
-        # Currently selected options
-        fselections = []
-        foptions = dict([choice for choice in self.choices])
-        for fvalue in fvalues:
-        	if fvalue in foptions.keys():
-        		fselections.append(AUTOCOMPLETE_OPTION_BASE \
-        			% (fvalue, self.item_classtag, foptions[fvalue], self.removevalue_tag))
-        fselections.append(AUTOCOMPLETE_OPTION_BASE \
-            % ('"new"', '"%s"' % ' '.join((self.item_classtag, 'new-value', 'empty-form')), 
-                '', self.removevalue_tag))
 
 
-        foutput = AUTOSEARCH_INPUT_BASE % {
-        	'autocomplete_class' : self.classtag,
-        	'autocomplete_attrs' : self.autosearchClassOptionsString(attrs),
-        	'autocomplete_name' : 'gurusearch_%s' % fname,
-        	'autocomplete_fieldvalues' : '\n'.join(fselections),
-        	'autocomplete_results_class' : self.searchresults_tag,
-        	'autocomplete_fieldvalues_class' : self.fieldvalues_tag,
-        }
-        return foutput
+class RedactorBackboneWidget(RedactorWidget):
 
-    def autosearchClassOptionsString(self, attrs): return class_options_string(attrs)
+    class Media:
+        js = REDACTOR_COREJS + REDACTOR_BACKBONEJS

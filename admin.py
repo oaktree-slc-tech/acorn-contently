@@ -21,53 +21,11 @@ from guru.admin import parse_request, update_data, operation_results
 # from .models import SiteCategory, SiteContent, SiteImage
 from .models import SiteCategory, SiteImage
 # from .models import ContentPreviousVersion as PreviousVersion
-from .widgets import AutocompleteSearch
+from .widgets import AutocompleteSearch, RedactorWidget
 
 
 # class PreviousVersionInline(admin.TabularInline):
 #    model = PreviousVersion
-
-
-class RedactorWidget(forms.Textarea):
-
-    classtag = 'redactor-edit'
-
-    class Media :
-
-        js = ( 
-                settings.STATIC_URL + 'js/jquery/jquery-1.9.min.js',
-                settings.STATIC_URL + 'js/jquery/underscore-1.4.min.js',
-                settings.STATIC_URL + 'js/jquery/backbone-1.0.min.js',
-                settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
-                settings.STATIC_URL + 'js/guru.ajax-init.js',
-                settings.STATIC_URL + 'js/redactor/redactor.js',
-                settings.STATIC_URL + 'js/cms.base.js',
-                settings.STATIC_URL + 'js/cms.category.js',
-                settings.STATIC_URL + 'js/content.editor.js',
-            )
-        css = {
-            'all' : (
-                    settings.STATIC_URL + 'js/redactor/redactor.css',
-                    settings.STATIC_URL + 'js/redactor/redactor.extra.css',
-                    settings.STATIC_URL + 'css/mlightbox.css',
-                ),
-            }
-
-    def __init__(self, *args, **kwargs):
-
-        # Add redactor-edit to the class list
-        if kwargs.get('attrs'):
-            if kwargs.get('attrs').get('class'):
-                pclass = kwargs.get('attrs').get('class')
-            else: pclass = ''
-            classlist = ' '.join(pclass, self.classtag)
-        else:
-            kwargs['attrs'] = {}
-            classlist = self.classtag
-        kwargs['attrs']['class'] = classlist
-
-        # Initialize the widget
-        super(forms.Textarea, self).__init__(*args, **kwargs)
 
 
 class CategoryForm(forms.ModelForm):
