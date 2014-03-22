@@ -60,12 +60,17 @@ class RedactorCoreWidget(forms.Textarea):
 
 
 class RedactorWidget(RedactorCoreWidget):
+	''' Provides a Redactor HTML editing widget that is appropriate to use in HTML forms
+	'''
 
 	class Media:
 		js = REDACTOR_COREJS + REDACTOR_BASICINIT
 
 
 class RedactorAdminWidget(RedactorCoreWidget):
+	''' Provides a Redactor HTML editing widget that is appropriate to use with the
+		Django admin site
+	'''
 
 	class Media:
 		css = {
@@ -74,6 +79,19 @@ class RedactorAdminWidget(RedactorCoreWidget):
 
 
 class RedactorBackboneWidget(RedactorCoreWidget):
+	''' Provides a Redactor HTML editing widget with Backbone.js content manager appropriate
+		to use in HTML forms
+	'''
 
 	class Media:
 		js = REDACTOR_COREJS + REDACTOR_BACKBONEJS
+
+class RedactorBackboneAdminWidget(RedactorBackboneWidget):
+	''' Provides a Redactor HTML editing widget with Backbone.js content manager that is
+		appropriate to use with the Django admin
+	'''
+
+	class Media:
+			css = {
+				'all' : REDACTOR_CORECSS + REDACTOR_ADMINCSS,
+			}

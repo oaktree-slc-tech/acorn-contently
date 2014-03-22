@@ -25,7 +25,7 @@ from guru.widgets import AutocompleteSearch
 from .models import SiteCategory
 from .forms import CategoryForm, ArticleAdminForm
 # from .models import ContentPreviousVersion as PreviousVersion
-from .widgets import RedactorBackboneWidget
+from .widgets import RedactorBackboneAdminWidget
 
 CONTENT_CSS = {
 	'all' : (
@@ -169,7 +169,7 @@ class ArticleAdmin(RestModelAdmin):
 	category_model = None
 
 	formfield_overrides = {
-		models.TextField : {'widget' : RedactorBackboneWidget, },
+		models.TextField : {'widget' : RedactorBackboneAdminWidget, },
 	}
 
 	class Media:
