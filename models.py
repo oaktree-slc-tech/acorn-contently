@@ -192,9 +192,10 @@ class SiteCategory(ContentType):
 		verbose_name = 'Category'
 		verbose_name_plural = 'Web Site Categories'
 
-	def __unicode__(self):
-		s_ = [self.title]
-		return ' : '.join(s_)
+	def __unicode__(self, extended=False):
+		details = (self.title, )
+		if extended: details = (self.title, self.description)
+		return ' : '.join([unicode(s) for s in details if s is not None])
 
 
 # class SiteContent(ContentType):

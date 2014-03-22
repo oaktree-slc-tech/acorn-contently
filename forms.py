@@ -20,10 +20,24 @@ class CategoryForm(forms.ModelForm):
 		{'placeholder' : 'Category URL Stub'}))
 
 
+class ArticleForm(forms.ModelForm):
+	''' Article validation form appropriate for use with Contently
+		simple content models
 
-class ArticleAdminForm(forms.ModelForm):
+		@property category_model (content.models.SiteCategory child) : 
+			A SiteCategory child model to be used for classifying article content
+	'''
 
 	category_model = None
+
+
+class ArticleAdminForm(ArticleForm):
+	''' Article validation form appropriate for use with Contently simple content
+		models and the Django admin interface
+
+		@property category_model(content.models.SiteCategory child) : 
+			A SiteCategory child model to be used for classifying article contents
+	'''
 
 	@property
 	def url_admin_categorysearch(self):
@@ -32,6 +46,10 @@ class ArticleAdminForm(forms.ModelForm):
 		if self.category_model is None:
 			raise ConfigurationError('Category model not defined. It should '
 				+ 'be added to the model definition as the category_model property',
+				http_code=500)
+		if not hasattr(self.category_model, 'app_model_labels'):
+			raise ConfigurationError('The category model should be a child of '
+				+ 'content.models.SiteCategory',
 				http_code=500)
 		return reverse('admin:%s-%s-lookup' % self.category_model.app_model_labels)
 
