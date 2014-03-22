@@ -11,13 +11,16 @@ from django.contrib.sites.models import Site
 from django.dispatch import receiver
 from django.db.models.signals import post_delete
 
-# Tree Traversal
+from django.core.urlresolvers import reverse
+
+from guru.models import GuruModel
 from guru.helpers import convert2int
+from guru.errors import OperationError
+
+# Tree Traversal
 from mptt.models import MPTTModel, TreeForeignKey
 
 from PIL import Image
-
-from guru.errors import OperationError
 
 IMAGE_ENCODING_TYPES = {
 	'JPG' : 'JPEG',
@@ -89,7 +92,7 @@ PUBLISHED_DRAFT = (
 	(False, 'Draft'),
 )
 
-class ContentType(models.Model):
+class ContentType(GuruModel):
 	'''Base model used for HTML site content'''
 
 	title = models.CharField(max_length=512)
@@ -116,11 +119,15 @@ class ContentType(models.Model):
 		return self.url_stub if self.url_stub is not None \
 			else self.title.lower().strip('''!@#$%^&*'"()[];:<>,?+''').replace(' ', '-')
 
+	@property
+	def url_admin_apiupdate(self):
+		return reverse('admin:%s-%s-apiupdate' % self.app_model_labels, args=(self.pk, ))
+
 	def __unicode__(self): return ' : '.join((self.title,))
 
-	def updateData(self, field, value):
-		'''Update the page with the provided data'''
-		update_model_data(self, field, value)
+	# def updateData(self, field, value):
+	#	'''Update the page with the provided data'''
+	#	update_model_data(self, field, value)
 
 
 class SimpleHtmlContent(MPTTModel, ContentType):

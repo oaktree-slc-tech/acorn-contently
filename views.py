@@ -14,6 +14,8 @@ from django.http import HttpResponseNotAllowed, HttpResponseRedirect
 from django.shortcuts import render_to_response
 from django.template import Context, loader, RequestContext
 
+from guru.views import GuruApiCreateView, GuruApiRestView
+
 # from models import SiteImage, SiteContent, PreviousVersion
 # from .models import SiteImage
 

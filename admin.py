@@ -16,10 +16,12 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 
 from guru.admin import SearchModelAdmin, RestModelAdmin
 from guru.admin import parse_request, update_data, operation_results
+from guru.errors import OperationError, ConfigurationError
 
 # Model Imports
 # from .models import SiteCategory, SiteContent, SiteImage
 from .models import SiteCategory
+from .forms import CategoryForm, ArticleAdminForm
 # from .models import ContentPreviousVersion as PreviousVersion
 from .widgets import AutocompleteSearch, RedactorWidget
 
@@ -28,22 +30,22 @@ from .widgets import AutocompleteSearch, RedactorWidget
 #    model = PreviousVersion
 
 
-class CategoryForm(forms.ModelForm):
+# class CategoryForm(forms.ModelForm):
 
-    class Meta:
-        model = SiteCategory
+#     # class Meta:
+#     #    model = SiteCategory
 
-    class Media:
-        css = {
-            'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
-        }
+#     class Media:
+#         css = {
+#             'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
+#         }
 
-    title = forms.CharField(widget=forms.TextInput(
-        attrs={'placeholder':'Category title'}))
-    site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
-        widget = forms.CheckboxSelectMultiple())
-    url_stub = forms.CharField(label="Category URL", widget=forms.TextInput(
-        {'placeholder' : 'Category URL Stub'}))
+#     title = forms.CharField(widget=forms.TextInput(
+#         attrs={'placeholder':'Category title'}))
+#     site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
+#         widget = forms.CheckboxSelectMultiple())
+#     url_stub = forms.CharField(label="Category URL", widget=forms.TextInput(
+#         {'placeholder' : 'Category URL Stub'}))
 
 
 # class ContentForm(forms.ModelForm):
@@ -97,142 +99,159 @@ class CategoryAdmin(SearchModelAdmin):
             | Q (title__contains=search_terms.get('term', '')))
 
 
-class ArticleAdminForm(forms.ModelForm):
-    category_model = SiteCategory
+# class ArticleAdminForm(forms.ModelForm):
+    
+#     category_model = SiteCategory
 
-    @property
-    def searchurl(self):
-        if self.category_model is None:
-            raise OperationError('Category model not defined',
-                error_code='category-model-undefined',
-                http_code=500)
+#     @property
+#     def url_admin_categorysearch(self):
+#         ''' Category search URL for Django admin structures
+#         '''
+#         if self.category_model is None:
+#             raise ConfigurationError('Category model not defined. It should '
+#                 + 'be added to the model definition as the category_model property',
+#                 http_code=500)
+#         return reverse('admin:%s-%s-lookup' % self.category_model.app_model_labels)
 
-        return reverse('admin:%s-%s-lookup' 
-            % (self.category_model._meta.app_label.lower(), self.category_model._meta.object_name.lower()))
+#     @property
+#     def url_admin_createarticle(self):
+#         ''' REST API url to create new model instances for Django admin structures
+#         '''
+#         if not self.model:
+#             raise ConfigurationError('No model intance has been defined for the form',
+#                 http_code=500)
+#         if not hasattr(self.model, 'app_model_labels'):
+#             raise ConfigurationError('The content model should be a child of '
+#                 + 'guru.models.GuruModel')
+#         return reverse('admin:%s-%s-apicreate' % self.model.app_model_labels)
 
 
-class ArticleAdmin(RestModelAdmin):
+class ArticleAdmin(RestModelAdmin): pass
 
-    def createNewObject(self):
-        article = self.model(title='Untitled Article')
-        article.save()
-        return article
+    # @property
+    # def url_updatearticle(self):
+    #    return reverse('admin:%s-%s-apiupdate', self.app_model_labels)
 
-    def categoryManagmenetUrls(self):
-        return patterns('',
-            url(r'^(?P<articleid>.+)/category/$', 
-                self.admin_site.admin_view(never_cache(self.updateContentCategory)),
-                name='%s-%s-category' % self.app_model_labels),
-        )
+    # def createNewObject(self):
+    #    article = self.model(title='Untitled Article')
+    #    article.save()
+    #    return article
 
-    def assignCategory(self, article, categoryid, remove=False):
-        '''Assign a category to an article'''
+    # def categoryManagmenetUrls(self):
+    #    return patterns('',
+    #        url(r'^(?P<articleid>.+)/category/$', 
+    #            self.admin_site.admin_view(never_cache(self.updateContentCategory)),
+    #            name='%s-%s-category' % self.app_model_labels),
+    #    )
+
+    # def assignCategory(self, article, categoryid, remove=False):
+    #    '''Assign a category to an article'''
         
-        ocategory = self.form.category_model.objects.get(pk=categoryid)
-        if remove: article.category.remove(ocategory)
-        else: article.category.add(ocategory)
+    #    ocategory = self.form.category_model.objects.get(pk=categoryid)
+    #    if remove: article.category.remove(ocategory)
+    #    else: article.category.add(ocategory)
 
-        article.save()
+    #    article.save()
 
-    def updateContentCategory(self, request, articleid, response={}):
+    # def updateContentCategory(self, request, articleid, response={}):
 
-        try: article = self.model.objects.get(pk=articleid)
-        except self.model.DoesNotExist: return page_not_found(request)
+    #    try: article = self.model.objects.get(pk=articleid)
+    #    except self.model.DoesNotExist: return page_not_found(request)
 
-        if request.method == 'POST':
+    #    if request.method == 'POST':
 
-            def api_method():
+    #        def api_method():
 
-                cdata = parse_request(request.body)
-                if cdata.get('update'):
-                    self.assignCategory(article, cdata.get('id'))
-                    response['operation'] = 'assign-category-%s' % self.model_label
-                elif cdata.get('remove'):
-                    self.assignCategory(article, cdata.get('id'), remove=True)
-                    response['operation'] = 'remove-category-%s' % self.model_label
-                else:
-                    raise OperationError('Invalid operation',
-                        error_code='invalid-operation',
-                        http_code=400)
+    #            cdata = parse_request(request.body)
+    #            if cdata.get('update'):
+    #                self.assignCategory(article, cdata.get('id'))
+    #                response['operation'] = 'assign-category-%s' % self.model_label
+    #            elif cdata.get('remove'):
+    #                self.assignCategory(article, cdata.get('id'), remove=True)
+    #                response['operation'] = 'remove-category-%s' % self.model_label
+    #            else:
+    #                raise OperationError('Invalid operation',
+    #                    error_code='invalid-operation',
+    #                    http_code=400)
 
-                return operation_results(response, 'success')
+    #            return operation_results(response, 'success')
 
-            return self.restApiMethod(api_method, response)
+    #        return self.restApiMethod(api_method, response)
 
-        return bad_request(request)
+    #    return bad_request(request)
 
-    def get_urls(self):
-        urls = super(ArticleAdmin, self).get_urls()
-        contentcategory_urls = self.categoryManagmenetUrls()
-        return contentcategory_urls + urls
+    # def get_urls(self):
+    #    urls = super(ArticleAdmin, self).get_urls()
+    #    contentcategory_urls = self.categoryManagmenetUrls()
+    #    return contentcategory_urls + urls
 
 
 class ContentBlockArticleAdmin(ArticleAdmin):
 
     ctypes = {}
 
-    def contentBlockRestUrls(self):
-        return patterns('',
-            url(r'^(?P<articleid>.+)/content/update/$', 
-                self.admin_site.admin_view(never_cache(self.updateContentBlock)),
-                name='%s-%s-content' % self.app_model_labels),
-        )
+    # def contentBlockRestUrls(self):
+    #    return patterns('',
+    #        url(r'^(?P<articleid>.+)/content/update/$', 
+    #            self.admin_site.admin_view(never_cache(self.updateContentBlock)),
+    #            name='%s-%s-content' % self.app_model_labels),
+    #    )
 
-    def instanceApiUrls(self, model_admin, article):
-        return {
-            'content-href' : reverse('admin:%s-%s-content' % self.app_model_labels, args=(article.pk,)),
-            'category-href' : reverse('admin:%s-%s-category' % self.app_model_labels, args=(article.pk,))
-        }
+    # def instanceApiUrls(self, model_admin, article):
+    #    return {
+    #        'content-href' : reverse('admin:%s-%s-content' % self.app_model_labels, args=(article.pk,)),
+    #        'category-href' : reverse('admin:%s-%s-category' % self.app_model_labels, args=(article.pk,))
+    #    }
 
-    def updateContentBlock(self, request, articleid, response={}):
-        # Retrieve article reference from database
-        try: article = self.model.objects.get(pk=articleid)
-        except self.model.DoesNotExist: return page_not_found(request)
+    # def updateContentBlock(self, request, articleid, response={}):
+    #    # Retrieve article reference from database
+    #    try: article = self.model.objects.get(pk=articleid)
+    #    except self.model.DoesNotExist: return page_not_found(request)
 
-        if request.method == 'POST':
+    #    if request.method == 'POST':
 
-            def api_method():
+    #        def api_method():
 
                 # Parse request body
-                cdata = parse_request(request.body)
-                if not cdata.get('content-type') in self.ctypes:
-                    raise OperationError('Invalid content type',
-                        error_code='invalid-content-type',
-                        user_message='Invalid content type',
-                        http_code=409)
+    #            cdata = parse_request(request.body)
+    #            if not cdata.get('content-type') in self.ctypes:
+    #                raise OperationError('Invalid content type',
+    #                    error_code='invalid-content-type',
+    #                    user_message='Invalid content type',
+    #                    http_code=409)
 
-                objectmodel = self.ctypes.get(cdata.get('content-type'))
+    #            objectmodel = self.ctypes.get(cdata.get('content-type'))
 
-                if cdata.get('remove') or cdata.get('update'):
-                    try: cobject = objectmodel.objects.get(pk=cdata.get('id'))
-                    except objectmodel.DoesNotExist: return page_not_found(request)
+    #            if cdata.get('remove') or cdata.get('update'):
+    #                try: cobject = objectmodel.objects.get(pk=cdata.get('id'))
+    #                except objectmodel.DoesNotExist: return page_not_found(request)
                 
                 # Create content block
-                elif cdata.get('create'):
-                    cobject = objectmodel(article=article)
-                    cobject.save()
-                    response['pk'] = cobject.pk
-                    response['operation'] = 'create-content-block'
+    #            elif cdata.get('create'):
+    #                cobject = objectmodel(article=article)
+    #                cobject.save()
+    #                response['pk'] = cobject.pk
+    #                response['operation'] = 'create-content-block'
 
                 # Update content properties
-                if cdata.get('update') or cdata.get('create'):
-                    return update_data(cdata, cobject, response=response)
+    #            if cdata.get('update') or cdata.get('create'):
+    #                return update_data(cdata, cobject, response=response)
                 
                 # Remove content block
-                elif cdata.get('remove'):
-                    cobject.delete()
-                    response['operation'] = 'delete-content-block'
-                    return operation_results(response, 'success')
+    #            elif cdata.get('remove'):
+    #                cobject.delete()
+    #                response['operation'] = 'delete-content-block'
+    #                return operation_results(response, 'success')
 
-            try: return self.restApiMethod(api_method, response)
-            except: print traceback.print_exc()
+    #        try: return self.restApiMethod(api_method, response)
+    #        except: print traceback.print_exc()
 
-        return bad_request(request)
+    #    return bad_request(request)
 
-    def get_urls(self):
-        urls = super(ContentBlockArticleAdmin, self).get_urls()
-        contentblock_urls = self.contentBlockRestUrls()
-        return contentblock_urls + urls
+    # def get_urls(self):
+    #    urls = super(ContentBlockArticleAdmin, self).get_urls()
+    #    contentblock_urls = self.contentBlockRestUrls()
+    #    return contentblock_urls + urls
 
 
 # class ContentAdmin(admin.ModelAdmin):

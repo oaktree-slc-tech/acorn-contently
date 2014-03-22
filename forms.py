@@ -1,0 +1,48 @@
+from django import forms
+from django.conf import settings
+
+from django.contrib.sites.models import Site
+from django.core.urlresolvers import reverse
+
+
+class CategoryForm(forms.ModelForm):
+
+	class Media:
+		css = {
+			'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
+		}
+
+	title = forms.CharField(widget=forms.TextInput(
+		attrs={'placeholder':'Category title'}))
+	site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
+		widget = forms.CheckboxSelectMultiple())
+	url_stub = forms.CharField(label="Category URL", widget=forms.TextInput(
+		{'placeholder' : 'Category URL Stub'}))
+
+
+
+class ArticleAdminForm(forms.ModelForm):
+
+	category_model = None
+
+	@property
+	def url_admin_categorysearch(self):
+		''' Category search URL for Django admin structures
+		'''
+		if self.category_model is None:
+			raise ConfigurationError('Category model not defined. It should '
+				+ 'be added to the model definition as the category_model property',
+				http_code=500)
+		return reverse('admin:%s-%s-lookup' % self.category_model.app_model_labels)
+
+	@property
+	def url_admin_createarticle(self):
+		''' REST API url to create new model instances for Django admin structures
+		'''
+		if not self._meta.model:
+			raise ConfigurationError('No model intance has been defined for the form',
+				http_code=500)
+		if not hasattr(self._meta.model, 'app_model_labels'):
+			raise ConfigurationError('The content model should be a child of '
+				+ 'guru.models.GuruModel')
+		return reverse('admin:%s-%s-apicreate' % self._meta.model.app_model_labels)
