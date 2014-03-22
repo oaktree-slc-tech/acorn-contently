@@ -18,7 +18,10 @@ from django.views.defaults import permission_denied, page_not_found, server_erro
 from guru.admin import SearchModelAdmin, RestModelAdmin
 from guru.admin import parse_request, update_data, operation_results
 from guru.errors import OperationError, ConfigurationError
+
 from guru.widgets import AutocompleteSearch
+import guru.widgets as guru_widgets
+# from guru.widgets import AutocompleteSearch
 
 # Model Imports
 # from .models import SiteCategory, SiteContent, SiteImage
@@ -28,32 +31,39 @@ from .forms import CategoryForm, ArticleAdminForm
 from .widgets import RedactorBackboneAdminWidget
 
 CONTENT_CSS = {
-	'all' : (
-		settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
-		settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
-		settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
-		settings.STATIC_URL + 'css/base/admin.guru.base.css',
-	)
+	'all' : guru_widgets.MLIGHTBOX_CSS + guru_widgets.MLIGHTBOX_CSS_ADMIN
+		+ guru_widgets.ADMIN_BASE_CSS,
+	# (
+		# settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
+		# settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
+		# settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
+		# settings.STATIC_URL + 'css/base/admin.guru.base.css',
+	# )
 }
 
-CONTENT_JS = (
-	settings.STATIC_URL + 'js/jquery/jquery-min.js',
-	settings.STATIC_URL + 'js/jquery/underscore-min.js',
-	settings.STATIC_URL + 'js/jquery/backbone-min.js',
-	settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
-	settings.STATIC_URL + 'js/jquery/jquery.browser.js',
-	settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
-	settings.STATIC_URL + 'js/jquery/guru.ajax-init.js',
-	settings.STATIC_URL + 'js/mlightbox/mlightbox.js',
-	settings.STATIC_URL + 'js/noty/jquery.noty.js',
-	settings.STATIC_URL + 'js/noty/layouts/bottom.js',
-	settings.STATIC_URL + 'js/noty/themes/default.js',
-	settings.STATIC_URL + 'js/base/base.models.js',
-	settings.STATIC_URL + 'js/base/admin.base.models.js',
-	settings.STATIC_URL + 'js/base/admin.base.views.js',
-	settings.STATIC_URL + 'js/base/autocomplete.search.views.js',
-	settings.STATIC_URL + 'js/base/admin.base.js',
-)
+CONTENT_JS = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
+	+ guru_widgets.MLIGHTBOX_JS + guru_widgets.NOTY_JS \
+	+ guru_widgets.BASE_BACKBONE_JS + guru_widgets.BASE_BACKBONE_JS_ADMIN \
+	+ guru_widgets.AUTOCOMPLETE_BACKBONE_JS + guru_widgets.BASE_INIT
+
+# (
+	# settings.STATIC_URL + 'js/jquery/jquery-min.js',
+	# settings.STATIC_URL + 'js/jquery/underscore-min.js',
+	# settings.STATIC_URL + 'js/jquery/backbone-min.js',
+	# settings.STATIC_URL + 'js/jquery/jquery-ui.min.js',
+	# settings.STATIC_URL + 'js/jquery/jquery.browser.js',
+	# settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
+	# settings.STATIC_URL + 'js/jquery/guru.ajax-init.js',
+	# settings.STATIC_URL + 'js/mlightbox/mlightbox.js',
+	# settings.STATIC_URL + 'js/noty/jquery.noty.js',
+	# settings.STATIC_URL + 'js/noty/layouts/bottom.js',
+	# settings.STATIC_URL + 'js/noty/themes/default.js',
+	# settings.STATIC_URL + 'js/base/base.models.js',
+	# settings.STATIC_URL + 'js/base/admin.base.models.js',
+	# settings.STATIC_URL + 'js/base/admin.base.views.js',
+	# settings.STATIC_URL + 'js/base/autocomplete.search.views.js',
+	# settings.STATIC_URL + 'js/base/admin.base.js',
+# )
 
 
 # class PreviousVersionInline(admin.TabularInline):
