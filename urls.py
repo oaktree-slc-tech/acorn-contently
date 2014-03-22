@@ -7,8 +7,8 @@ TEMPLATE_CONTEXT_PROCESSORS = (
 )
 
 urlpatterns = patterns('content.views',
-	url(r'^images/upload$', 'uploadNewImage'),
-	url(r'^images/recent/(?P<timeperiod>.+)$', 'recentImages'),
+	# url(r'^images/upload$', 'uploadNewImage'),
+	# url(r'^images/recent/(?P<timeperiod>.+)$', 'recentImages'),
 	# url(r'^pversion/view/(?P<pk>.+)$', 
 	#	DetailView.as_view(
 	#		model=PreviousVersion,

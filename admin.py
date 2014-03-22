@@ -19,7 +19,7 @@ from guru.admin import parse_request, update_data, operation_results
 
 # Model Imports
 # from .models import SiteCategory, SiteContent, SiteImage
-from .models import SiteCategory, SiteImage
+from .models import SiteCategory
 # from .models import ContentPreviousVersion as PreviousVersion
 from .widgets import AutocompleteSearch, RedactorWidget
 
@@ -302,4 +302,4 @@ class ContentBlockArticleAdmin(ArticleAdmin):
 
 # admin.site.register(SiteCategory, CategoryAdmin)
 # admin.site.register(SiteContent, ContentAdmin)
-admin.site.register(SiteImage)
+# admin.site.register(SiteImage)

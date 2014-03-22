@@ -225,69 +225,69 @@ class SiteCategory(ContentType):
 #		super(SiteContent, self).save(*args, **kwargs)
 
 
-class SiteImage(models.Model):
-	'''Model used for image content'''
+# class SiteImage(models.Model):
+# 	'''Model used for image content'''
 
-	title = models.CharField(max_length=512)
-	alt_text = models.CharField(max_length=256, null=True, blank=True)
-	imagefile = models.ImageField(upload_to='images/original/%Y/%m/%d/')
-	thumbnail = models.ImageField(upload_to='images/thumb/%Y/%m/%d/', 
-		null=True, blank=True, editable=False)
-	htmlimage = models.ImageField(upload_to='images/html/%Y/%m/%d/', 
-		null=True, blank=True, editable=False)
-	created = models.DateTimeField(editable=False)
+# 	title = models.CharField(max_length=512)
+# 	alt_text = models.CharField(max_length=256, null=True, blank=True)
+# 	imagefile = models.ImageField(upload_to='images/original/%Y/%m/%d/')
+# 	thumbnail = models.ImageField(upload_to='images/thumb/%Y/%m/%d/', 
+# 		null=True, blank=True, editable=False)
+# 	htmlimage = models.ImageField(upload_to='images/html/%Y/%m/%d/', 
+# 		null=True, blank=True, editable=False)
+# 	created = models.DateTimeField(editable=False)
 
-	class Meta:
-		verbose_name = 'Image'
-		verbose_name_plural = 'Images'
+# 	class Meta:
+# 		verbose_name = 'Image'
+# 		verbose_name_plural = 'Images'
 
-	def __unicode__(self):
-		s_ = [self.title,]
-		if self.alt_text: s_.append(self.alt_text)
-		return ' : '.join(s_)
+# 	def __unicode__(self):
+# 		s_ = [self.title,]
+# 		if self.alt_text: s_.append(self.alt_text)
+# 		return ' : '.join(s_)
 
-	def save(self, *args, **kwargs):
-		'''Create an image thumbnail and an image sized to the layout
-			of the website. Commit changes to the database.'''
+# 	def save(self, *args, **kwargs):
+# 		'''Create an image thumbnail and an image sized to the layout
+# 			of the website. Commit changes to the database.'''
 
-		create_smallimages = False
+# 		create_smallimages = False
 
-		# Check to see if the user is updating content
-		if self.pk is not None:
-			orig = SiteImage.objects.get(pk=self.pk)
-			# Check to see if the image file changed
-			if orig.imagefile != self.imagefile:
-				orig.deleteImageFiles()
-				create_smallimages = True
+# 		# Check to see if the user is updating content
+# 		if self.pk is not None:
+# 			orig = SiteImage.objects.get(pk=self.pk)
+# 			# Check to see if the image file changed
+# 			if orig.imagefile != self.imagefile:
+# 				orig.deleteImageFiles()
+# 				create_smallimages = True
 		
-		# New record in database
-		elif self.pk is None: create_smallimages = True
+# 		# New record in database
+# 		elif self.pk is None: create_smallimages = True
 
-		# Create thumbnail and html images
-		if create_smallimages:
-			self.htmlimage = resizeImage(self.imagefile, settings.IMAGE_SIZES['article'])
-			self.thumbnail = resizeImage(self.htmlimage, settings.IMAGE_SIZES['thumbnail'])
+# 		# Create thumbnail and html images
+# 		if create_smallimages:
+# 			self.htmlimage = resizeImage(self.imagefile, settings.IMAGE_SIZES['article'])
+# 			self.thumbnail = resizeImage(self.htmlimage, settings.IMAGE_SIZES['thumbnail'])
 		
-		# Add time the image was uploaded
-		if not self.created:
-			self.created = content.utcNow()
-		super(SiteImage, self).save(*args, **kwargs)
+# 		# Add time the image was uploaded
+# 		if not self.created:
+# 			self.created = content.utcNow()
+# 		super(SiteImage, self).save(*args, **kwargs)
 
-	def deleteImageFiles(self, imagefiles=None):
-		'''Delete image files thare associated with the model. By default, it will
-			delete all of the image files. It is possible to over-ride this behavior
-			by providing a list of the imagefields that you would like to delete.'''
+# 	def deleteImageFiles(self, imagefiles=None):
+# 		'''Delete image files thare associated with the model. By default, it will
+# 			delete all of the image files. It is possible to over-ride this behavior
+# 			by providing a list of the imagefields that you would like to delete.'''
 
-		if not imagefiles:
-			imagefiles = [self.imagefile, self.thumbnail, self.htmlimage]
+# 		if not imagefiles:
+# 			imagefiles = [self.imagefile, self.thumbnail, self.htmlimage]
 
-		for imagefile_ in imagefiles:
-			try: imagefile_.storage.delete(imagefile_.path)
-			except: IOError('Unable to delete imagefile')
+# 		for imagefile_ in imagefiles:
+# 			try: imagefile_.storage.delete(imagefile_.path)
+# 			except: IOError('Unable to delete imagefile')
 
-@receiver(post_delete, sender=SiteImage)
-def deleteImages_postDelete(sender, instance, using, **kwargs):
-	instance.deleteImageFiles()
+# @receiver(post_delete, sender=SiteImage)
+# def deleteImages_postDelete(sender, instance, using, **kwargs):
+# 	instance.deleteImageFiles()
 
 
 class PreviousVersion(models.Model):

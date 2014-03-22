@@ -15,7 +15,7 @@ from django.shortcuts import render_to_response
 from django.template import Context, loader, RequestContext
 
 # from models import SiteImage, SiteContent, PreviousVersion
-from .models import SiteImage
+# from .models import SiteImage
 
 DATETIME_TIMEPERIODS = {'day' : datetime.timedelta(days=1),
 	'month' : datetime.timedelta(days=30),
@@ -23,53 +23,53 @@ DATETIME_TIMEPERIODS = {'day' : datetime.timedelta(days=1),
 DATE_FORMAT = "%Y - %B %d"
 
 
-@staff_member_required
-def uploadNewImage(request):
-	'''Ajax view able to process image uploads'''
+# @staff_member_required
+# def uploadNewImage(request):
+# 	'''Ajax view able to process image uploads'''
 
-	response_ = {}
-	# Check to see if image data is available, write to disk
-	if request.method == 'POST':
-		try:
+# 	response_ = {}
+# 	# Check to see if image data is available, write to disk
+# 	if request.method == 'POST':
+# 		try:
 
-			# Iterate through all files included in the request
-			for file_ in request.FILES:
-				file_obj = request.FILES[file_]
-				file_imagemodel = SiteImage(title=file_obj.name, 
-					imagefile=file_obj,
-					created=content.utcNow())
-				file_imagemodel.save()
-				response_['filelink'] = file_imagemodel.htmlimage.url
+# 			# Iterate through all files included in the request
+# 			for file_ in request.FILES:
+# 				file_obj = request.FILES[file_]
+# 				file_imagemodel = SiteImage(title=file_obj.name, 
+# 					imagefile=file_obj,
+# 					created=content.utcNow())
+# 				file_imagemodel.save()
+# 				response_['filelink'] = file_imagemodel.htmlimage.url
 		
-		# Error encountered during upload, return with error code
-		except: response_['error'] = unicode(sys.exc_info())
+# 		# Error encountered during upload, return with error code
+# 		except: response_['error'] = unicode(sys.exc_info())
 
-	return HttpResponse(json.dumps(response_))
+# 	return HttpResponse(json.dumps(response_))
 
 
-@staff_member_required
-def recentImages(request, timeperiod):
-	'''Ajax view which returns a JSON element of the images uploaded
-		in the past 24 hours'''
+# @staff_member_required
+# def recentImages(request, timeperiod):
+# 	'''Ajax view which returns a JSON element of the images uploaded
+# 		in the past 24 hours'''
 	
-	response_ = []
-	try:
-		# Query database for images uploaded within the time period
-		period_ = DATETIME_TIMEPERIODS[timeperiod]
-		now_ = content.utcNow()
-		recent_images = SiteImage.objects.filter(created__gte=now_-period_)
-		for image_ in recent_images:
-			image_data = {
-				'title' : image_.title,
-				'image' : image_.htmlimage.url, 
-				'folder' : datetime.datetime.strftime(image_.created, DATE_FORMAT),
-				'thumb' : image_.thumbnail.url,
-			}
-			response_.append(image_data)
+# 	response_ = []
+# 	try:
+# 		# Query database for images uploaded within the time period
+# 		period_ = DATETIME_TIMEPERIODS[timeperiod]
+# 		now_ = content.utcNow()
+# 		recent_images = SiteImage.objects.filter(created__gte=now_-period_)
+# 		for image_ in recent_images:
+# 			image_data = {
+# 				'title' : image_.title,
+# 				'image' : image_.htmlimage.url, 
+# 				'folder' : datetime.datetime.strftime(image_.created, DATE_FORMAT),
+# 				'thumb' : image_.thumbnail.url,
+# 			}
+# 			response_.append(image_data)
 
-	except: response_.append({'error' : unicode(sys.exc_info())})
+# 	except: response_.append({'error' : unicode(sys.exc_info())})
 	
-	return HttpResponse(json.dumps(response_))
+# 	return HttpResponse(json.dumps(response_))
 
 # @staff_member_required
 # def previousVersion(request, pvid, action=None):
