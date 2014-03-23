@@ -37,7 +37,6 @@ Content.Models.SimpleContentPage = Content.Models.PageContentModel.extend({
 			this, attributes, options);
 		this.createurl = options.createurl;
 		this.updateurl = options.updateurl;
-		console.log(this.createurl, this.updateurl);
 	},
 	url: function() {
 		if (this.isNew()) return(this.createurl);

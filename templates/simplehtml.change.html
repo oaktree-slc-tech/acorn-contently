@@ -8,7 +8,7 @@
 
 {% block footer %}
 {% include 'admin/base/includes/admin.autocomplete.search.js.templates.html' %}
-{% include 'content.js.templates.html' %}
+{% include 'admin/base/includes/admin.errors.js.templates.html' %}
 <api {% if adminform.form.instance.pk %}
 	pageid="{{ adminform.form.instance.pk }}"
 	href-update="{{ adminform.form.instance.url_admin_apiupdate }}"
