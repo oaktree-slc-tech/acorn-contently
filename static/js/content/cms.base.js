@@ -5,33 +5,33 @@
 
 // Helper methods
 
-var api_request = function(model, mupdates) {
-	var mdata = {'id' : model.get('id'), }
-	if (!_.isUndefined(mupdates)) mdata['updates'] = mupdates;
-	return mdata
-}
+// var api_request = function(model, mupdates) {
+//	var mdata = {'id' : model.get('id'), }
+//	if (!_.isUndefined(mupdates)) mdata['updates'] = mupdates;
+//	return mdata
+// }
 
-var set_view = function(model, viewref) {
-	if (_.isUndefined(model.view)) model.view = viewref;
-}
+// var set_view = function(model, viewref) {
+//	if (_.isUndefined(model.view)) model.view = viewref;
+// }
 
-var remove_newlines = function(rstring) {
-	return rstring.replace(/(\r\n|\n|\r)/gm,"")
-}
+// var remove_newlines = function(rstring) {
+// 	return rstring.replace(/(\r\n|\n|\r)/gm,"")
+// }
 
-var ContentModelBase = Backbone.Model.extend({
-	view : undefined,
-	requiredFields : function() { return [] },
-	setView : function(viewref) { set_view(this, viewref); },
-	saveModel : function() { this.save(); },
-});
+// var ContentModelBase = Backbone.Model.extend({
+//	view : undefined,
+//	requiredFields : function() { return [] },
+//	setView : function(viewref) { set_view(this, viewref); },
+//	saveModel : function() { this.save(); },
+// });
 
-var PageContentModel = ContentModelBase.extend({
-	page: undefined,
-	setPage : function(pageref) {
-		if (!_.isUndefined(pageref)) this.page = pageref;
-	},
-});
+// var PageContentModel = ContentModelBase.extend({
+//	page: undefined,
+//	setPage : function(pageref) {
+//		if (!_.isUndefined(pageref)) this.page = pageref;
+//	},
+// });
 
 var ContentViewBase = Backbone.View.extend({
 	removeView : function(options) {

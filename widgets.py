@@ -1,5 +1,6 @@
 from django.conf import settings
 from guru.widgets import class_options_string, append2class, AutocompleteSearch
+import guru.widgets as guru_widgets
 from django import forms
 
 REDACTOR_COREJS = (
@@ -22,8 +23,6 @@ REDACTOR_ADMINCSS = (
 )
 
 REDACTOR_BACKBONEJS = (
-	settings.STATIC_URL + 'js/content/cms.base.js',
-	settings.STATIC_URL + 'js/content/cms.category.js',
 	settings.STATIC_URL + 'js/content/content.editor.js',
 )
 REDACTOR_BASICINIT = (
