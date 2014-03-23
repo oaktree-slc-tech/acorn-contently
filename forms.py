@@ -64,3 +64,9 @@ class ArticleAdminForm(ArticleForm):
 			raise ConfigurationError('The content model should be a child of '
 				+ 'guru.models.GuruModel')
 		return reverse('admin:%s-%s-apicreate' % self._meta.model.app_model_labels)
+
+	@property
+	def url_admin_model_indexpage(self):
+		''' Url for the model's index page
+		'''
+		return reverse('admin:%s_%s_changelist' % self._meta.model.app_model_labels)
