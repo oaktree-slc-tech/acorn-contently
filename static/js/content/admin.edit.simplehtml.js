@@ -14,7 +14,7 @@ $(document).ready(function(){
 		id : apiref.attr('pageid'),
 	}, { updateurl: apiref.attr('href-update'), createurl: apiref.attr('href-create') });
 	// Create page view for content
-	var scontent_pview = new Content.Views.SimpleContentPageView({
+	var scontent_pview = new Content.Views.ContentPageView({
 		model : scontent_model,
 		el : docbody,
 	});
@@ -39,7 +39,7 @@ $(document).ready(function(){
 
 	// Content editor for the page
 	var content_element = $('textarea[name=content]');
-	var scontent_editor = new Content.Views.SimpleRedactorEditor({
+	var scontent_editor = new Content.Views.RedactorEditor({
 		el: content_element,
 		model: scontent_model,
 	});

@@ -102,14 +102,14 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 
 // Content Page Managers
 
-Content.Views.SimpleContentPageView = GuruLabs.Views.FormView.extend({
+Content.Views.ContentPageView = GuruLabs.Views.FormView.extend({
 	// Content model view appropriate for simple HTML content. Provides methods for 
 	// loading model data by scraping a page or form. Model data is loaded by parsing
 	// the model keys and looking for an element with a matching name.
 
 });
 
-Content.Views.ContentPageView = Content.Views.SimpleContentPageView.extend({
+// Content.Views.ContentPageView = Content.Views.SimpleContentPageView.extend({
 
 	// initialize: function(options){
 	// 	options || (options = {});
@@ -154,15 +154,18 @@ Content.Views.ContentPageView = Content.Views.SimpleContentPageView.extend({
 	// 		counter += 1;
 	// 	});
 	// },
-});
+// });
 
 
 
 // HTML Content - Edit
 
-Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
+Content.Views.RedactorEditor = GuruLabs.Views.BaseView.extend({
 	// Redactor HTML editing view suitable for simple HTML page content models.
 	// For models that make use of multiple content blocks, use the Redactor editor class.
+
+	// @property editor_classname (default="redactor-edit"): The classname used to 
+	//	identify the editor text-area.
 
  	// View properties
  	fieldname: 'content',			// Mode field name
@@ -171,14 +174,19 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
  	// Content changed
  	content_changed: false,
 
+ 	// UI references
+ 	editor_classname: 'redactor-edit',	// Classname used to identify the editor text-area
+ 	$editor: undefined,
+
  	// Initialization
  	initialize: function(options) {
  		options = options || {};
 
  		// View options
- 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'fieldname')));
+ 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'fieldname', 'editor_classname')));
  		var seditor = this;
- 		this.fieldname = options.fieldname
+ 		this.fieldname = options.fieldname;
+ 		this.editor_classname = options.editor_classname;
  		
  		// Initialize editor and events
  		this.initRedactor(this.$el);
@@ -188,15 +196,27 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
  	},
 
  	initRedactor: function(celement) {
+ 		// Initialize redactor
+ 		// @input celement (jQuery Element): The element used to initialize the editor.
+ 		//	This may be the text-area which contains the HTML data or a container element
+ 		//	which contains the text-area. In both cases, the text-area element must contain
+ 		//	the editor classname specified in the view options.
  		var reditor = this;
- 		celement.redactor({
- 			tidyHtml: false,
- 			changeCallback: function(html) { 
- 				reditor.saveContent(html);
- 				reditor.trigger('content:changed', true);
- 			}
- 		});
- 		this.model.attributes[this.fieldname] = celement.redactor('get');
+ 		if (celement.hasClass(this.editor_classname)) this.$editor = celement;
+ 		else this.$editor = celement.find('.'+this.editor_classname);
+ 		if (this.$editor.length > 0) {
+ 			this.$editor.redactor({
+	 			tidyHtml: false,
+	 			changeCallback: function(html) { 
+	 				reditor.saveContent(html);
+	 				reditor.trigger('content:changed', true);
+	 			}
+	 		});
+	 		// Add element data to the model
+	 		this.model.attributes[this.fieldname] = this.$editor.redactor('get');
+ 		} else {
+ 			throw new Error('Please provide a valid base element for use with the editor');
+ 		}
  	},
 
  	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
@@ -204,22 +224,25 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
 
 });
 
-Content.Views.RedactorEditor = Content.Views.SimpleRedactorEditor.extend({
+// Content.Views.RedactorEditor = Content.Views.SimpleRedactorEditor.extend({
 
-	initialize: function(options) {
-		options = options || {};
-		Content.Views.SimpleRedactorEditor.prototype.initialize.apply(this, attributes, options);
-	}
+//	initialize: function(options) {
+//		options = options || {};
+//		Content.Views.SimpleRedactorEditor.prototype.initialize.apply(this, attributes, options);
+//	}
 
-});
+// });
 
 Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 	// The content manager is used on pages where there are multiple types of content
 
 	fieldname: undefined,
+	
 	content_container_classname: '.page-content',
+	content_container_empty_classname: 'empty-form',
 	contenttype_attribute_name: 'content-type',
 	contentid_attribute_name: 'content-id',
+	
 	content: undefined,
 
 	content_editors: {
@@ -233,11 +256,12 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		// Default options
 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 
 			'fieldname', 'content_container_classname', 'contenttype_attribute_name',
-			'contentid_attribute_name', 'content_editors')));
+			'contentid_attribute_name', 'content_container_empty_classname', 'content_editors')));
 		this.fieldname = options.fieldname;
 		this.contentmanager_container_classname = options.content_container_classname;
 		this.contenttype_attribute_name = options.contenttype_attribute_name;
-		this.contentid_attribute_name = options.contenttype_attribute_name;
+		this.contentid_attribute_name = options.contentid_attribute_name;
+		this.content_container_empty_classname = options.content_container_empty_classname;
 		this.content_editors = options.content_editors;
 
 		// Create a collection for the content
@@ -253,7 +277,35 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 	},
 
 	initContentEditor: function(celement) {
-		console.log('Content Type: ' +celement.attr(this.contenttype_attribute_name));
+		// Initialize a content editor for a specific block of content: Creates a model
+		// and adds the model to the view collection
+		var contentmanager = this;
+		// Check that the content element is not empty
+		if (!celement.hasClass(this.content_container_empty_classname)) {
+			// Check that content type is available
+			var ctype = celement.attr(this.contenttype_attribute_name);
+			if (_.has(this.content_editors, ctype)) {
+				// Create model for the content
+				var cmodel = new Content.Models.PageContentBlock({
+					id: celement.attr(this.contentid_attribute_name),
+					order: celement.attr('order') || this.collection.maxOrder() + 1,
+				});
+				// Initialize content editor for model
+				var cview = new this.content_editors[ctype]({
+					el: celement,
+					model: cmodel,
+				});
+				// Add content model to collection
+				this.collection.add(cmodel);
+				// Content model events
+				this.listenTo(cmodel, 'change', function(){
+					contentmanager.model.trigger('change');
+				});
+			} else {
+				throw new Error(
+					'Content manager not able to find an editor for content type ' + ctype);
+			}
+		}
 	},
 
 });
