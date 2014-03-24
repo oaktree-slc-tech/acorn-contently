@@ -19,12 +19,9 @@ from guru.admin import SearchModelAdmin, RestModelAdmin
 from guru.admin import parse_request, update_data, operation_results
 from guru.errors import OperationError, ConfigurationError
 
-from guru.widgets import AutocompleteSearch
 import guru.widgets as guru_widgets
-# from guru.widgets import AutocompleteSearch
 
 # Model Imports
-# from .models import SiteCategory, SiteContent, SiteImage
 from .models import SiteCategory
 from .forms import CategoryForm, ArticleAdminForm
 # from .models import ContentPreviousVersion as PreviousVersion

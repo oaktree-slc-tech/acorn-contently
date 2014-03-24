@@ -4,7 +4,9 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 from django.core.urlresolvers import reverse
 
-from guru.widgets import AutocompleteSearch
+import guru.widgets as guru_widgets
+import guru.forms as guru_forms
+# from guru.widgets import AutocompleteSearch
 
 from .widgets import CONTENT_CSS, CONTENT_JS
 
@@ -24,7 +26,7 @@ class CategoryForm(forms.ModelForm):
 		{'placeholder' : 'Category URL Stub'}))
 
 
-class ArticleForm(forms.ModelForm):
+class ArticleForm(guru_forms.BackboneModelForm):
 	''' Article validation form appropriate for use with Contently
 		simple content models
 
@@ -36,15 +38,10 @@ class ArticleForm(forms.ModelForm):
 	class Media:
 		css = CONTENT_CSS
 		js = CONTENT_JS
+		widgets = {
+			'published' : guru_widgets.BackboneGuruSwitch,
+		}
 
-	@property
-	def autocomplete_fieldnames(self):
-		''' Space separated list of all autocomplete search fields in the form
-		'''
-		autocomplete_fieldnames = [ fieldname for fieldname in self.fields.keys()
-			if isinstance(getattr( getattr(self.fields.get(fieldname), 'widget', None), 
-				'widget', None), AutocompleteSearch) ]
-		return ' '.join(('category',))
 
 
 class ArticleAdminForm(ArticleForm):
