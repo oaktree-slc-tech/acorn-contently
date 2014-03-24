@@ -1,24 +1,13 @@
 {% extends 'admin/content/blockarticle.change.html' %}
 
-{% block field_sets %}
-{{ adminform.form.title }}
-<hr class="separator" />
+{% block content_redactor_tools %}{% endblock %}
+
+{% block content_fields %}
+{{ block.super }}
 {{ adminform.form.content }}
 {% endblock %}
 
-{% block footer %}
-{% include 'admin/base/includes/admin.autocomplete.search.js.templates.html' %}
-{% include 'admin/base/includes/admin.errors.js.templates.html' %}
-<api {% if adminform.form.instance.pk %}
-	pageid="{{ adminform.form.instance.pk }}"
-	href-update="{{ adminform.form.instance.url_admin_apiupdate }}"
-{% else %}
-	href-create="{{ adminform.form.url_admin_createarticle }}"
-{% endif %} 
-	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage}}"
-	href-search-category="{{ adminform.form.url_admin_categorysearch }}"
-	autocomplete-fields="{{ adminform.form.autocomplete_fieldnames }}" 
-	toggleswitch-fields="{{ adminform.form.toggleswitch_fieldnames }}" />
+{% block content_js_mainscript %}
 <script src="{{ STATIC_URL}}js/content/admin.edit.simplehtml.js"></script>
 {% endblock %}
 

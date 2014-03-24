@@ -57,15 +57,4 @@ $(document).ready(function(){
 		'notification:user', GuruLabsAdmin.userNotification)
 	scontent_adminpage_view.listenTo(scontent_adminpage_view,
 		'notification:error', GuruLabsAdmin.userNotification)
-
-	// Check for unsaved data before unloading the page
-	var page_changes = false;
-	scontent_model.listenTo(scontent_model, 'change', function(){ page_changes = true; });
-	scontent_model.listenTo(scontent_model, 'sync', function(){ page_changes = false; });
-	$(window).on('beforeunload', function(){
-		if ((scontent_model.changedAttributes()) | (page_changes)) {
-			return 'There are changes which have not been saved. Are you sure you want to leave?'
-		}
-	});
-
 });

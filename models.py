@@ -131,7 +131,8 @@ class ContentType(GuruModel):
 
 
 class SimpleHtmlContent(MPTTModel, ContentType):
-	'''Simple content model which provides a simple model that can be used for HTML content'''
+	''' Simple content model which provides a simple model that can be used for HTML content
+	'''
 	content = models.TextField('Conent', null=True, blank=True)
 	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
 
@@ -141,19 +142,18 @@ class SimpleHtmlContent(MPTTModel, ContentType):
 
 	class Meta: 
 		abstract = True
+		unique_together = ('parent', 'url_stub')
 
 
 class SitePage(MPTTModel, ContentType):
-	'''Content model which can link to multiple types of content including HTML, images, 
-		videos, and others. Linked content should inherit from the ContentBlock type.'''
+	''' Content model which can link to multiple types of content including HTML, images, 
+		videos, and others. Linked content should inherit from the ContentBlock type.
+	'''
 	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
-	
-	# Field types
-	datetime_fields = ('created', 'modified')
-	boolean_fields = ('published',)
 
 	class Meta:
 		abstract = True
+		unique_together = ('parent', 'url_stub')
 
 	@property
 	def pagecontent(self):
@@ -163,7 +163,7 @@ class SitePage(MPTTModel, ContentType):
 		return sorted(list(chain(*pcontent)), key=lambda block: block.order)
 
 
-class ContentBlock(models.Model):
+class ContentBlock(GuruModel):
 	order = models.PositiveIntegerField(help_text='Order of the content', default=0);
 	content = models.TextField('Content', null=True, blank=True)
 
