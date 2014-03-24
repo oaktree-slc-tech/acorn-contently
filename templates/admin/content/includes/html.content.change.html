@@ -1,0 +1,18 @@
+{% load i18n admin_static %}
+<section id="page-content">
+{% for inline_admin in inline_admin_formset %}
+<article 
+	class="page-content{% if forloop.last %} empty-form last-related{% endif %}" 
+	id="{{ inline_admin_formset.formset.prefix }}-{% if not forloop.last %}{{ forloop.counter0 }}{% else %}empty{% endif %}"
+	order={{ inline_admin.form.order.value|default_if_none:0 }}
+	{% if inline_admin.form.instance %}
+	content-type="{{ inline_admin.form.instance.contenttype }}"
+	content-id="{{ inline_admin.form.instance.pk }}"
+	{% endif %}>
+<div class="content-dropzone before"></div>
+{{ inline_admin.form.content }}
+<div class="content-dropzone after"></div>
+<hr class="separator content" />
+</article>
+{% endfor %}
+</section>
