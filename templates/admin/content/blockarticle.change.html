@@ -6,8 +6,6 @@
 {% block content_redactor_tools %}
 <hr class="separator" />
 <ul class="redactor_toolbar">
-<li><a id="btn_savecontent" class="cmscloud redactor_btn redactor_var_width" title="Save page"></a></li>
-<li class="redactor_separator" />
 <li><a id="btn_addcontent" class="redactor_btn cmsadd redactor_var_width" title="Add content to page" ></a></li>
 </ul>
 {% endblock %}
@@ -54,4 +52,8 @@
 	autocomplete-fields="{{ adminform.form.autocomplete_fieldnames }}" 
 	toggleswitch-fields="{{ adminform.form.toggleswitch_fieldnames }}" />
 {% block content_js_mainscript %}{% endblock %}
+{% endblock %}
+
+{% block submit_buttons_bottom %}
+<div class="fixed-submit-bottom">{{ block.super }}</div>
 {% endblock %}
