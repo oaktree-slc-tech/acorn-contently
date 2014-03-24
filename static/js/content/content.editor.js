@@ -147,79 +147,13 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 // Content Page Managers
 
 Content.Views.SimpleContentPageView = GuruLabs.Views.FormView.extend({
-
-	// initialize: function(options) {
-	//	options || (options = {});
-	//	this.initViewEvents();
-	// },
-	// initViewEvents: function() {
-	//	var contentview = this;
-	//	_.bindAll(this, 'updateTitle', 'updateUrlStub');
-		// if (_.isFunction(this.model.setView)) this.model.setView(this);
-		// Title changes
-	//	this.$('#id_title').on({
-	//		'keypress' : function(event) {
-	//			if (event.keyCode == 13) {
-	//				event.preventDefault(); contentview.updateTitle();
-	//			}
-	//		},
-	//		'change' : function(event) {
-	//			event.preventDefault(); contentview.updateTitle();
-	//		}
-	//	});
-		// Listen for changes in the status of the page
-	//	this.$('input[name=published]').on('change', function(event){
-	//		event.preventDefault();
-	//		contentview.trigger('pagestatus:change', $(this).val());
-	//	});	
-		// Common signals
-	// 	this.listenTo(this, 'view:close', this.closePage.bind(this));
-	// },
-	// events : {
-	//	'change #id_url_stub' : 'updateUrlStub',
-	//	'click #btn_savecontent' : 'savePage',
-	//	'click #btn_pagedelete' : 'deletePage',
-	// },
-	// viewvalid : true,
-	// urlpattern : /[^a-z0-9]/gi,
-	// urlsubchar: '-',
-	// updateTitle : function(){ this.model.set('title', this.$('#id_title').val() ); },
-	// updateUrlStub : function() {
-	//	var urlstub = this.$('#id_url_stub').val();
-	//	var curl = urlstub.replace(this.urlpattern, urlsubchar);
-	//	this.model.set('url_stub', curl);
-	//	this.$('#id_url_stub').val(curl);
-	// },
-	// userNotification : function(message, options) { content_user_notification(this, message, options); },
-	// deletePage : function() {
-	// 	var model = this.model;
-	// 	var contentview = this;
-	// 	var notification_prompt = 'Are you sure you wish to delete this page?'
-	// 	var btn_text = 'Delete Page';
-	// 	var onconfirm = function() {
-	// 		model.destroy();
-	// 		contentview.viewvalid = false;
-	// 	};
-	// 	var oncancel = function() { };
-	// 	var callbacks = {
-	// 		afterClose : function() {
-	// 			if (!contentview.viewvalid) contentview.closePage();
-	// 		},
-	// 	}
-	// 	this.trigger('notification:prompt', 
-	// 		notification_prompt, btn_text, onconfirm, oncancel, callbacks);
-	// },
-	// savePage : function() {
-	//	if (!_.isUndefined(this.model.contentview))
-	//		this.model.contentview.trigger('content:save');
-	// },
-	// closePage : function() { document.location.href = '../' }
-});
-
-Content.Views.ContentPageView = Content.Views.SimpleContentPageView.extend({
 	// Content model view appropriate for simple HTML content. Provides methods for 
 	// loading model data by scraping a page or form. Model data is loaded by parsing
 	// the model keys and looking for an element with a matching name.
+
+});
+
+Content.Views.ContentPageView = Content.Views.SimpleContentPageView.extend({
 
 	// initialize: function(options){
 	// 	options || (options = {});
@@ -270,37 +204,33 @@ Content.Views.ContentPageView = Content.Views.SimpleContentPageView.extend({
 
 // HTML Content - Edit
 
-
-
 Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
 	// Redactor HTML editing view suitable for simple HTML page content models.
 	// For models that make use of multiple content blocks, use the Redactor editor class.
 
  	// View properties
- 	autosave_timerid: undefined,
+ 	fieldname: 'content',			// Mode field name
+ 	autosave_timerid: undefined,	
 
  	// Content changed
  	content_changed: false,
 
  	// Initialization
  	initialize: function(options) {
+ 		options = options || {};
+
+ 		// View options
+ 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'fieldname')));
  		var seditor = this;
+ 		this.fieldname = options.fieldname
+ 		
+ 		// Initialize editor and events
  		this.initRedactor(this.$el);
  		this.listenTo(this, 'content:save', function(){
  			seditor.saveContent(this.$el);
  		});
  	},
-// 	initViewEvents: function() {
-		
-// 		// Add view reference to model
-// 		if (_.isFunction(this.model.setContentView)) this.model.setContentView(this);
 
-// 		// Initialize editor templates
-// 		if (_.isUndefined(this.btn_template_right))
-// 			this.btn_template_right = _.template($('#redactorRightBtnTemplate').html());
-// 		if (_.isUndefined(this.btn_template_left))
-// 			this.btn_template_left = _.template($('#redactorLeftBtnTemplate').html());
-// 	},
  	initRedactor: function(celement) {
  		var reditor = this;
  		celement.redactor({
@@ -312,12 +242,10 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
  		});
  		this.model.attributes['content'] = celement.redactor('get');
  	},
+
  	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
-	saveContent : function(html) { this.model.set('content', html); },
-// 	userNotification : function(message) {
-// 		message || (message = 'Content block updated');
-// 		content_user_notification(this, message, options);
-// 	}, 
+	saveContent : function(html) { this.model.set(this.fieldname, html); },
+
 });
 
 // var RedactorEditor = SimpleRedactorEditor.extend({

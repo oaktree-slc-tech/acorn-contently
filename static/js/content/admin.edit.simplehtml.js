@@ -32,6 +32,13 @@ $(document).ready(function(){
 	scontent_autocompletemanager.listenTo(scontent_autocompletemanager,
 		'notification:error', GuruLabsAdmin.userNotification)
 
+	// Toggle switches
+	var scontent_toggleswitch_manager = new GuruLabs.Views.ToggleSwitchManager({
+		el: docbody,
+		model: scontent_model,
+		toggleswitch_fieldnames: (apiref.attr('toggleswitch-fields') || '').split(' ')
+	});
+
 	// Content editor for the page
 	var content_element = $('textarea[name=content]');
 	var scontent_editor = new Content.Views.SimpleRedactorEditor({
