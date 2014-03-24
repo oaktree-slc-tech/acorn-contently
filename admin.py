@@ -8,6 +8,7 @@ from django.http import HttpResponse
 from django.db import models
 from django.contrib.sites.models import Site
 from django.utils.timezone import utc
+from django.utils.decorators import classonlymethod
 from django.db.models import Q
 
 from django.core.urlresolvers import reverse
@@ -22,13 +23,17 @@ from guru.errors import OperationError, ConfigurationError
 import guru.widgets as guru_widgets
 
 # Model Imports
-from .models import SiteCategory
+from .models import SiteCategory, HtmlContentBlock
 from .forms import CategoryForm, ArticleAdminForm
-# from .models import ContentPreviousVersion as PreviousVersion
 from .widgets import RedactorBackboneAdminWidget, CONTENT_CSS, CONTENT_JS
 
 
+# Category Admin - Provides 
+
 class CategoryAdmin(SearchModelAdmin):
+	'''	Admin structure which can be used for CMS category CRUD operations.
+		Provides support JSON based searching of model records.
+	'''
 	list_display = ('title', 'description', 'url_stub')
 	form = CategoryForm
 	fieldsets = (
@@ -54,6 +59,8 @@ class CategoryAdmin(SearchModelAdmin):
 			Q (description__contains=search_terms.get('term', '')) \
 			| Q (title__contains=search_terms.get('term', '')))
 
+
+# Article Admin Structures
 
 class ArticleAdmin(RestModelAdmin):
 	''' Article admin structure appropriate for use with simple content models
@@ -86,65 +93,12 @@ class ArticleAdmin(RestModelAdmin):
 			self.form.category_model = self.category_model
 		super(ArticleAdmin, self).__init__(*args, **kwargs)
 
-	# @property
-	# def url_updatearticle(self):
-	#    return reverse('admin:%s-%s-apiupdate', self.app_model_labels)
-
-	# def createNewObject(self):
-	#    article = self.model(title='Untitled Article')
-	#    article.save()
-	#    return article
-
-	# def categoryManagmenetUrls(self):
-	#    return patterns('',
-	#        url(r'^(?P<articleid>.+)/category/$', 
-	#            self.admin_site.admin_view(never_cache(self.updateContentCategory)),
-	#            name='%s-%s-category' % self.app_model_labels),
-	#    )
-
-	# def assignCategory(self, article, categoryid, remove=False):
-	#    '''Assign a category to an article'''
-		
-	#    ocategory = self.form.category_model.objects.get(pk=categoryid)
-	#    if remove: article.category.remove(ocategory)
-	#    else: article.category.add(ocategory)
-
-	#    article.save()
-
-	# def updateContentCategory(self, request, articleid, response={}):
-
-	#    try: article = self.model.objects.get(pk=articleid)
-	#    except self.model.DoesNotExist: return page_not_found(request)
-
-	#    if request.method == 'POST':
-
-	#        def api_method():
-
-	#            cdata = parse_request(request.body)
-	#            if cdata.get('update'):
-	#                self.assignCategory(article, cdata.get('id'))
-	#                response['operation'] = 'assign-category-%s' % self.model_label
-	#            elif cdata.get('remove'):
-	#                self.assignCategory(article, cdata.get('id'), remove=True)
-	#                response['operation'] = 'remove-category-%s' % self.model_label
-	#            else:
-	#                raise OperationError('Invalid operation',
-	#                    error_code='invalid-operation',
-	#                    http_code=400)
-
-	#            return operation_results(response, 'success')
-
-	#        return self.restApiMethod(api_method, response)
-
-	#    return bad_request(request)
-
-	# def get_urls(self):
-	#    urls = super(ArticleAdmin, self).get_urls()
-	#    contentcategory_urls = self.categoryManagmenetUrls()
-	#    return contentcategory_urls + urls
-
 
 class ContentBlockArticleAdmin(ArticleAdmin):
+	'''	Article admin structure appropriate for use with content block article models
+
+		@property ctypes: Dictionary of content block models, indexed by the content type
+	'''
 
 	ctypes = {}
 
@@ -154,135 +108,33 @@ class ContentBlockArticleAdmin(ArticleAdmin):
 				+ 'No content block types provided.')
 		super(ContentBlockArticleAdmin, self).__init__(*args, **kwargs)
 
-	# def contentBlockRestUrls(self):
-	#    return patterns('',
-	#        url(r'^(?P<articleid>.+)/content/update/$', 
-	#            self.admin_site.admin_view(never_cache(self.updateContentBlock)),
-	#            name='%s-%s-content' % self.app_model_labels),
-	#    )
-
-	# def instanceApiUrls(self, model_admin, article):
-	#    return {
-	#        'content-href' : reverse('admin:%s-%s-content' % self.app_model_labels, args=(article.pk,)),
-	#        'category-href' : reverse('admin:%s-%s-category' % self.app_model_labels, args=(article.pk,))
-	#    }
-
-	# def updateContentBlock(self, request, articleid, response={}):
-	#    # Retrieve article reference from database
-	#    try: article = self.model.objects.get(pk=articleid)
-	#    except self.model.DoesNotExist: return page_not_found(request)
-
-	#    if request.method == 'POST':
-
-	#        def api_method():
-
-				# Parse request body
-	#            cdata = parse_request(request.body)
-	#            if not cdata.get('content-type') in self.ctypes:
-	#                raise OperationError('Invalid content type',
-	#                    error_code='invalid-content-type',
-	#                    user_message='Invalid content type',
-	#                    http_code=409)
-
-	#            objectmodel = self.ctypes.get(cdata.get('content-type'))
-
-	#            if cdata.get('remove') or cdata.get('update'):
-	#                try: cobject = objectmodel.objects.get(pk=cdata.get('id'))
-	#                except objectmodel.DoesNotExist: return page_not_found(request)
-				
-				# Create content block
-	#            elif cdata.get('create'):
-	#                cobject = objectmodel(article=article)
-	#                cobject.save()
-	#                response['pk'] = cobject.pk
-	#                response['operation'] = 'create-content-block'
-
-				# Update content properties
-	#            if cdata.get('update') or cdata.get('create'):
-	#                return update_data(cdata, cobject, response=response)
-				
-				# Remove content block
-	#            elif cdata.get('remove'):
-	#                cobject.delete()
-	#                response['operation'] = 'delete-content-block'
-	#                return operation_results(response, 'success')
-
-	#        try: return self.restApiMethod(api_method, response)
-	#        except: print traceback.print_exc()
-
-	#    return bad_request(request)
-
-	# def get_urls(self):
-	#    urls = super(ContentBlockArticleAdmin, self).get_urls()
-	#    contentblock_urls = self.contentBlockRestUrls()
-	#    return contentblock_urls + urls
 
 
-# class ContentAdmin(admin.ModelAdmin):
-#     date_hierarchy = 'created'
-#     fieldsets = (
-#             ('Article Text', {
-#                 'classes' : ('content-main', 'admin_changecontent'),
-#                 'fields' : ('title', 'content', )
-#             }),
-#             ('Website Options', {
-#                 'classes' : ('sidebar', 'data-supplemental', 'admin_changecontent'),
-#                 'fields' : ('category', 'content_abstract',  'url_stub', ),
-#             }),
-#         )
-#     search_fields = ('title','content','url_stub')
-#     form = ContentForm
-#     list_display = ( 'title','content_abstract', 'url_stub')
-#     list_filter = ('category',)
+# Content Admin Inline Models
 
-#     def get_urls(self):
-#         urls = super(ContentAdmin, self).get_urls()
-#         ajax_urls = patterns('',
-#             (r'^(?P<pk>.+)/ajax/$', self.admin_site.admin_view(self.ajaxRequest)),
-#         )
-#         return ajax_urls + urls
+class ContentBlockAdminInline(admin.StackedInline):
 
-	# def ajaxRequest(self, request, pk=None):
-	#     response = {}
+	max_num = 0
 
-	#     # Process posted data
-	#     if request.method == 'POST':
-	#         # Parse model and determine whether the submitted data is valid
-	#         if pk != 'add':
-	#             content_record = SiteContent.objects.get(pk=pk)
-	#         else: content_record = None
-	#         content_ = ContentForm(data=request.POST, instance=content_record)
-	#         response['content-valid'] = content_.is_valid()
-			
-	#         # Save content to database
-	#         if response['content-valid']:
-	#             content_.save()
-	#             response['update-status'] = 'successful'
-				
-	#             # Check for a new previous version
-	#             if pk != 'add':
-	#                 try:
-	#                     latest_pversion = PreviousVersion.objects \
-	#                         .filter(entry=pk).latest('created')
-	#                     if content.utcNow() - latest_pversion.created \
-	#                         < datetime.timedelta(seconds=0.5):
-	#                         response['pversion'] = {
-	#                             'id' : latest_pversion.pk,
-	#                             'modified' : latest_pversion.modified.isoformat(),
-	#                         }
-	#                 except PreviousVersion.DoesNotExist: pass
+	@classonlymethod
+	def blockmodel(cls, blockmodel):
+		'''	Return a modified class with the specified ContentBlock model returned as the
+			inline model instance.
 
-	#         # Content failed validation
-	#         else:
-	#             response['form-errors'] = content_.errors
-	#             response['result'] = 'failed'
-		
-	#     # Invalid request
-	#     else: response['error'] = 'Inavlid request'
-		
-	#     return HttpResponse(json.dumps(response))
+			@input blockmodel (ContentBlock model child): ContentBlock model to include as
+				the model property of the modified class
+		'''
+		cls.model = blockmodel
+		return cls
 
 
-# admin.site.register(SiteCategory, CategoryAdmin)
-# admin.site.register(SiteContent, ContentAdmin)
-# admin.site.register(SiteImage)
+class HtmlContentBlockAdminInline(ContentBlockAdminInline):
+	'''	Inline admin structure which can be used with HTML content blocks
+	'''
+
+	formfield_overrides = {
+		models.TextField : {'widget' : RedactorBackboneAdminWidget, },
+	}
+	
+	template = 'admin/content/includes/html.content.change.html'
+	

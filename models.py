@@ -15,7 +15,7 @@ from django.core.urlresolvers import reverse
 
 from guru.models import GuruModel
 from guru.helpers import convert2int
-from guru.errors import OperationError
+from guru.errors import OperationError, ConfigurationError
 
 # Tree Traversal
 from mptt.models import MPTTModel, TreeForeignKey
@@ -92,8 +92,12 @@ PUBLISHED_DRAFT = (
 	(False, 'Draft'),
 )
 
+
+# Content Base Models
+
 class ContentType(GuruModel):
-	'''Base model used for HTML site content'''
+	'''	Base model used for HTML site content (abstract model)
+	'''
 
 	title = models.CharField(max_length=512)
 	url_stub = models.CharField('Permalink', 
@@ -125,10 +129,6 @@ class ContentType(GuruModel):
 
 	def __unicode__(self): return ' : '.join((self.title,))
 
-	# def updateData(self, field, value):
-	#	'''Update the page with the provided data'''
-	#	update_model_data(self, field, value)
-
 
 class SimpleHtmlContent(MPTTModel, ContentType):
 	''' Simple content model which provides a simple model that can be used for HTML content
@@ -147,7 +147,8 @@ class SimpleHtmlContent(MPTTModel, ContentType):
 
 class SitePage(MPTTModel, ContentType):
 	''' Content model which can link to multiple types of content including HTML, images, 
-		videos, and others. Linked content should inherit from the ContentBlock type.
+		videos, and others. Linked content should inherit from the ContentBlock type 
+		(abstract model).
 	'''
 	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
 
@@ -163,26 +164,56 @@ class SitePage(MPTTModel, ContentType):
 		return sorted(list(chain(*pcontent)), key=lambda block: block.order)
 
 
+
+# Content Block Base Models
+
 class ContentBlock(GuruModel):
+	''' Base class which can be used to create blocks of HTML content (abstract model).
+		
+		@dataproperty order (PositiveInteger): Order that the content block should appear in
+		@dataproperty content (Text): Content of the block. Should be stored as text.
+
+		@property template: Path to the template which should be used to render the content block.
+			All ContentBlocks should provide a template which describes how the block should be
+			rendered.
+	'''
 	order = models.PositiveIntegerField(help_text='Order of the content', default=0);
 	content = models.TextField('Content', null=True, blank=True)
+
+	contenttype = None
+	template = None
 
 	class Meta:
 		abstract = True
 		ordering = ('order',)
 
-	integer_fields = ('order',)
+	def __init__(self, *args, **kwargs):
+		if not self.contenttype:
+			raise ConfigurationError('No content type tag has been specified '
+				+ 'for the content block')
+		if not self.template:
+			raise ConfigurationError('No template has been specified for the content block')
+		super(ContentBlock, self).__init__(*args, **kwargs)
 
-	def updateData(self, field, value):
-		'''Update the content block with the provided data'''
 
-		# Verify data type and convert (if needed)
-		if field in self.integer_fields: value = convert2int(value)
-		# Update the model data
-		update_model_data(self, field, value)
+class HtmlContentBlock(ContentBlock):
 
+	template = 'contentblocks/html.content.html'
+
+	contenttype = 'html'
+
+	class Meta:
+		abstract = True
+
+
+# Site Category - Base Models
 
 class SiteCategory(ContentType):
+	''' Base class which can be used to create site categories (abstract model).
+
+		@dataproperty description (Char): Category description (maximum length=512 characters)
+		@dataproperty site (External key): Sites which are able to access the content
+	'''
 
 	description = models.CharField(max_length=512)
 	site = models.ManyToManyField(Site)
