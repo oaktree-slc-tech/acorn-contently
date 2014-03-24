@@ -15,8 +15,14 @@ var Content = Content || {
 Content.Models.PageContentModel = GuruLabs.Models.BaseModel.extend({
 	// Base model for Guru Labs CMS models
 
+	createurl: undefined,
+	updateurl: undefined,
+
 	initialize: function(attributes, options) {
+		options = options || {};
 		GuruLabs.Models.BaseModel.prototype.initialize.apply(this, attributes, options);
+		this.createurl = options.createurl;
+		this.updateurl = options.updateurl;
 	},
 });
 
@@ -24,63 +30,23 @@ Content.Models.PageContentModel = GuruLabs.Models.BaseModel.extend({
 Content.Models.SimpleContentPage = Content.Models.PageContentModel.extend({
 	// Content model appropriate for simple HTML pages
 
-	createurl: undefined,
-	updateurl: undefined,
 	defaults: {
 		title : '',
 		parent : null,
 		url_stub : '',
 	},
-	initialize: function(attributes, options) {
-		options = options || {};
-		Content.Models.PageContentModel.prototype.initialize.apply(
-			this, attributes, options);
-		this.createurl = options.createurl;
-		this.updateurl = options.updateurl;
-	},
 	url: function() {
 		if (this.isNew()) return(this.createurl);
 		return this.updateurl;
 	},
-
-	// initialize : function(options) {
-	//	options || (options={});
-		// this.pagecategories = new ContentCategoryCollection();
-	// },
-	// initModelEvents : function() {
-	//	this.listenTo(this, 'change:title', this.saveModel.bind(this));
-	//	this.listenTo(this, 'change:parent', this.saveModel.bind(this));
-	//	this.listenTo(this, 'change:url_stub', this.saveModel.bind(this));
-	// 	this.listenTo(this, 'server:sync', this.serverSync.bind(this));
-	// },
-	// requiredFields : function() { return ['title',] },
-	// pageurl : undefined,
-	// contentview : undefined,
-	// setContentView : function(viewref) { this.contentview = viewref; },
-	// url : function() {
-	// 	if (!_.isUndefined(this.pageurl)) return this.pageurl;
-	// },
-	// apiRequest : function(mupdates) {
-	//	return api_request(this, mupdates);
-	// },
-	// setPageUrl : function(pageurl) { this.pageurl = pageurl; },
-	// setCategorySearchUrl : function(categorysearchurl) { 
-	//	this.pagecategories.setCategorySearchUrl(categorysearchurl);
-	// },
-	// setCategoryUrl : function(categorymanageurl) {
-	//	this.pagecategories.setCategoryUrl(categorymanageurl);
-	// },
-	// addCategory : function(cmodel) { this.pagecategories.add(cmodel); },
-	// serverSync : function(response) {
-	//	if (!_.isUndefined(response.href)) this.setPageUrl(response.href);
-	// 	if (!_.isUndefined(response['category-href'])) this.setCategoryUrl(response['category-href']);
-	// }
 });
 
 
 Content.Models.ContentPage = Content.Models.SimpleContentPage.extend({
 	// CMS content model appropriate for pages with mixed blocks of content: text, images,
 	//	maps, interactive elements, etc.
+
+	// @method override toJSON: Serialize model data to JSON. Includes content data.
 
 	defaults : {
 		title : '',
@@ -90,56 +56,46 @@ Content.Models.ContentPage = Content.Models.SimpleContentPage.extend({
 	},
 	initialize : function(attributes, options){
 		options || (options = {});
-		Content.SimpleContentPage.prototype.initialize.apply(this, attributes, options);
+		_.defaults(options, { pagecontent : {} });
 		var pmodel = this;
-		// this.initModelEvents();
-		this.pagecontent = new PageContentCollection();
-		// this.pagecategories = new ContentCategoryCollection();
-		// this.listenTo(this, 'change:summary', this.saveModel.bind(this));
-		this.listenTo(this.pagecontent, 'pageorder:changed', function(){
+		Content.Models.SimpleContentPage.prototype.initialize.apply(this, attributes, options);
+		this.pagecontent = {};
+		_.each(options.pagecontent, function(collection, cname){
+			pmodel.addContentCollection(cname, collection);
+		});
+	},
+	toJSON: function() {
+		var mjson = Content.Models.SimpleContentPage.prototype.toJSON.apply(this);
+		_.each(this.pagecontent, function(rcollection, rname){
+			mjson[rname] = rcollection.toJSON();
+		});
+		return mjson;
+	},
+	addContentCollection : function(cname, collection) {
+		var pmodel = this;
+		this.addCollection('pagecontent', cname, collection);
+		this.listenTo(collection, 'pageorder:changed', function(){
 			pmodel.trigger('pageorder:changed');
 		});
-		// this.listenTo(this, 'server:sync', this.contentSync.bind(this));
 	},
-	// setContentUrl : function(contenturl) {
-	//	this.pagecontent.setContentUrl(contenturl)
-	// },
-	// addContent : function(cmodel) { this.pagecontent.add(cmodel); },
-	// contentSync : function(response) {
-	//	if (!_.isUndefined(response['content-href'])) this.setContentUrl(response['content-href']);
-	// }
 });
 
 
 Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 	// Model which can be used as a page content block
 
+	ctype : undefined,
+
 	defaults : {
 		'order' : 0,
 		'content' : '',
 	},
-	page: undefined,
-	ctype : undefined,
-	setPage : function(pageref) {
-		if (!_.isUndefined(pageref)) this.page = pageref;
+	initialize: function(attributes, options) {
+		options || (options = {});
+		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'ctype')));
+		Content.Models.PageContentModel.prototype.initialize.apply(this, attributes, options);
+		this.ctype = options.ctype;
 	},
-	// requiredFields : function() {
-	//	return ['order',]
-	// },
-	// initialize : function(options) {
-	//	var model = this;
-	//	this.listenTo(this, 'change:order', this.saveModel.bind(this));
-	//	this.listenTo(this, 'change:content', this.saveModel.bind(this));
-	// },
-	url : function() { return this.page.url(); },
-	// apiRequest : function(mupdates) {
-	//	var mdata = api_request(this, mupdates);
-	//	mdata['content-type'] = this.ctype;
-	// 	return mdata;
-	// },
-	setContentType : function(ctype) {
-		if (!_.isUndefined(ctype)) this.ctype = ctype;
-	}, 
 });
 
 
@@ -240,7 +196,7 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
  				reditor.trigger('content:changed', true);
  			}
  		});
- 		this.model.attributes['content'] = celement.redactor('get');
+ 		this.model.attributes[this.fieldname] = celement.redactor('get');
  	},
 
  	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
@@ -248,7 +204,59 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
 
 });
 
-// var RedactorEditor = SimpleRedactorEditor.extend({
+Content.Views.RedactorEditor = Content.Views.SimpleRedactorEditor.extend({
+
+	initialize: function(options) {
+		options = options || {};
+		Content.Views.SimpleRedactorEditor.prototype.initialize.apply(this, attributes, options);
+	}
+
+});
+
+Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
+	// The content manager is used on pages where there are multiple types of content
+
+	fieldname: undefined,
+	content_container_classname: '.page-content',
+	contenttype_attribute_name: 'content-type',
+	contentid_attribute_name: 'content-id',
+	content: undefined,
+
+	content_editors: {
+		'html' : Content.Views.RedactorEditor,
+	},
+
+	initialize: function(options) {
+		options = options || {};
+		var contentmanager = this;
+
+		// Default options
+		_.defaults(options, _.extend(this.odefaults, _.pick(this, 
+			'fieldname', 'content_container_classname', 'contenttype_attribute_name',
+			'contentid_attribute_name', 'content_editors')));
+		this.fieldname = options.fieldname;
+		this.contentmanager_container_classname = options.content_container_classname;
+		this.contenttype_attribute_name = options.contenttype_attribute_name;
+		this.contentid_attribute_name = options.contenttype_attribute_name;
+		this.content_editors = options.content_editors;
+
+		// Create a collection for the content
+		this.collection = new Content.Collections.PageContentCollection(
+			[], { modelname: this.fieldname, });
+		this.model.addContentCollection(this.collection.modelname, this.collection);
+
+		// Find content and initialize editors
+		this.$(this.content_container_classname).each(function(){
+			celement = $(this);
+			contentmanager.initContentEditor(celement);
+		});
+	},
+
+	initContentEditor: function(celement) {
+		console.log('Content Type: ' +celement.attr(this.contenttype_attribute_name));
+	},
+
+});
 	
 // 	// Initialization
 // 	initialize: function(options){
@@ -393,8 +401,8 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
 
 // Page Content Collection
 
-// var PageContentCollection = Backbone.Collection.extend({
-// 	model: PageContentBlock,
+Content.Collections.PageContentCollection = GuruLabs.Collections.BaseModelCollection.extend({
+ 	model: Content.Models.PageContentBlock,
 // 	contenturl: undefined,
 // 	initialize: function(options) {
 // 		options || (options = {});
@@ -408,14 +416,14 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
 // 		if (_.isFunction(object.setPage)) object.setPage(this);
 // 	},
 // 	setContentUrl : function(contenturl) { this.contenturl = contenturl; },
-// 	minOrder: function() {
-// 		return this.min(function(model){ return Number(model.get('order')) }).get('order');
-// 	},
-// 	maxOrder: function() {
-// 		var cmodel = this.max(function(model){ return Number(model.get('order')) });
-// 		if (!_.isUndefined(cmodel)) {
-// 			if (_.isObject(cmodel)) return cmodel.get('order')
-// 		}
-// 		return 0
-// 	},
-// });
+ 	minOrder: function() {
+ 		return this.min(function(model){ return Number(model.get('order')) }).get('order');
+ 	},
+ 	maxOrder: function() {
+ 		var cmodel = this.max(function(model){ return Number(model.get('order')) });
+ 		if (!_.isUndefined(cmodel)) {
+ 			if (_.isObject(cmodel)) return cmodel.get('order')
+ 		}
+ 		return 0
+ 	},
+});

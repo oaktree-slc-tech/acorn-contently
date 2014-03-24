@@ -4,6 +4,8 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 from django.core.urlresolvers import reverse
 
+from django.forms.models import BaseInlineFormSet, inlineformset_factory
+
 import guru.widgets as guru_widgets
 import guru.forms as guru_forms
 # from guru.widgets import AutocompleteSearch

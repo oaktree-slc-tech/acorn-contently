@@ -12,14 +12,13 @@ $(document).ready(function(){
 	var apiref = $('api');
 	var scontent_model = new Content.Models.SimpleContentPage({
 		id : apiref.attr('pageid'),
-	}, { updateurl: apiref.attr('href-update'), createurl: apiref.attr('href-create')});
+	}, { updateurl: apiref.attr('href-update'), createurl: apiref.attr('href-create') });
 	// Create page view for content
 	var scontent_pview = new Content.Views.SimpleContentPageView({
 		model : scontent_model,
 		el : docbody,
 	});
-	scontent_pview.listenTo(scontent_pview, 
-		'notification:user', GuruLabsAdmin.userNotification);
+	GuruLabsAdmin.viewNotifications(scontent_pview);
 	
 	// Content categories and category search
 	var scontent_autocompletemanager = new GuruLabs.Views.AutocompleteFieldManager({
@@ -29,8 +28,7 @@ $(document).ready(function(){
 		autocomplete_fieldnames: (apiref.attr('autocomplete-fields') || '').split(' '),
 		template_searchitem: template_categorysearchitem,
 	});
-	scontent_autocompletemanager.listenTo(scontent_autocompletemanager,
-		'notification:error', GuruLabsAdmin.userNotification)
+	GuruLabsAdmin.viewNotifications(scontent_autocompletemanager);
 
 	// Toggle switches
 	var scontent_toggleswitch_manager = new GuruLabs.Views.ToggleSwitchManager({
@@ -53,8 +51,6 @@ $(document).ready(function(){
 		indexurl: apiref.attr('href-model-indexpage'),
 		template_formerror: template_adminformerror,
 	});
-	scontent_adminpage_view.listenTo(scontent_adminpage_view, 
-		'notification:user', GuruLabsAdmin.userNotification)
-	scontent_adminpage_view.listenTo(scontent_adminpage_view,
-		'notification:error', GuruLabsAdmin.userNotification)
+	GuruLabsAdmin.viewNotifications(scontent_adminpage_view);
+	
 });

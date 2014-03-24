@@ -102,6 +102,7 @@ class RedactorBackboneWidget(RedactorCoreWidget):
 	class Media:
 		js = REDACTOR_COREJS + REDACTOR_BACKBONEJS
 
+
 class RedactorBackboneAdminWidget(RedactorBackboneWidget):
 	''' Provides a Redactor HTML editing widget with Backbone.js content manager that is
 		appropriate to use with the Django admin

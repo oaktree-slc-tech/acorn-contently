@@ -3,16 +3,16 @@
 
 {% block field_sets %}
 
+{% block content_fields %}
+{{ adminform.form.title }}
+<hr class="separator" />
+{% endblock %}
+
 {% block content_redactor_tools %}
 <hr class="separator" />
 <ul class="redactor_toolbar">
 <li><a id="btn_addcontent" class="redactor_btn cmsadd redactor_var_width" title="Add content to page" ></a></li>
 </ul>
-{% endblock %}
-
-{% block content_fields %}
-{{ adminform.form.title }}
-<hr class="separator" />
 {% endblock %}
 
 {% endblock %}
