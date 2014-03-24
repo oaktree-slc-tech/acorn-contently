@@ -31,52 +31,6 @@ from .forms import CategoryForm, ArticleAdminForm
 from .widgets import RedactorBackboneAdminWidget, CONTENT_CSS, CONTENT_JS
 
 
-# class PreviousVersionInline(admin.TabularInline):
-#    model = PreviousVersion
-
-
-# class CategoryForm(forms.ModelForm):
-
-#     # class Meta:
-#     #    model = SiteCategory
-
-#     class Media:
-#         css = {
-#             'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
-#         }
-
-#     title = forms.CharField(widget=forms.TextInput(
-#         attrs={'placeholder':'Category title'}))
-#     site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
-#         widget = forms.CheckboxSelectMultiple())
-#     url_stub = forms.CharField(label="Category URL", widget=forms.TextInput(
-#         {'placeholder' : 'Category URL Stub'}))
-
-
-# class ContentForm(forms.ModelForm):
-
-	# class Media:
-	#     css = {
-	#         'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
-	#     }
-
-	# # class Meta:
-	# #    model = SiteContent
-
-	# title = forms.CharField(widget=forms.TextInput(
-	#     attrs={'placeholder':'Article title', 'class' : 'changecontent'}))
-	# content_abstract = forms.CharField(label="Summary", 
-	#     widget=forms.Textarea(
-	#         attrs={'rows':'4', 'cols':'50', 'class' : 'changecontent'}), 
-	#     required=False)
-	# content = forms.CharField(widget=RedactorWidget)
-	# # category = forms.ModelMultipleChoiceField(queryset = SiteCategory.objects.all(),
-	# #    widget = forms.CheckboxSelectMultiple(attrs = {'class' : 'changecontent'}))
-	# url_stub = forms.CharField(label="Article URL", widget=forms.TextInput(
-	#     attrs = {'class' : 'changecontent', 'placeholder' : 'Article URL Stub'}))
-
-
-
 class CategoryAdmin(SearchModelAdmin):
 	list_display = ('title', 'description', 'url_stub')
 	form = CategoryForm
@@ -102,33 +56,6 @@ class CategoryAdmin(SearchModelAdmin):
 		return self.model.objects.filter(
 			Q (description__contains=search_terms.get('term', '')) \
 			| Q (title__contains=search_terms.get('term', '')))
-
-
-# class ArticleAdminForm(forms.ModelForm):
-	
-#     category_model = SiteCategory
-
-#     @property
-#     def url_admin_categorysearch(self):
-#         ''' Category search URL for Django admin structures
-#         '''
-#         if self.category_model is None:
-#             raise ConfigurationError('Category model not defined. It should '
-#                 + 'be added to the model definition as the category_model property',
-#                 http_code=500)/
-#         return reverse('admin:%s-%s-lookup' % self.category_model.app_model_labels)
-
-#     @property
-#     def url_admin_createarticle(self):
-#         ''' REST API url to create new model instances for Django admin structures
-#         '''
-#         if not self.model:
-#             raise ConfigurationError('No model intance has been defined for the form',
-#                 http_code=500)
-#         if not hasattr(self.model, 'app_model_labels'):
-#             raise ConfigurationError('The content model should be a child of '
-#                 + 'guru.models.GuruModel')
-#         return reverse('admin:%s-%s-apicreate' % self.model.app_model_labels)
 
 
 class ArticleAdmin(RestModelAdmin):
@@ -223,6 +150,12 @@ class ArticleAdmin(RestModelAdmin):
 class ContentBlockArticleAdmin(ArticleAdmin):
 
 	ctypes = {}
+
+	def __init__(self, *args, **kwargs):
+		if not self.ctypes:
+			raise ConfigurationError('Unable to initialize the ContentBlockArticleAdmin. '
+				+ 'No content block types provided.')
+		super(ContentBlockArticleAdmin, self).__init__(*args, **kwargs)
 
 	# def contentBlockRestUrls(self):
 	#    return patterns('',

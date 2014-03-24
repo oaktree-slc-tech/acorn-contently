@@ -41,13 +41,9 @@ class ArticleForm(forms.ModelForm):
 	def autocomplete_fieldnames(self):
 		''' Space separated list of all autocomplete search fields in the form
 		'''
-		autocomplete_fieldnames = []
-		for fieldname in self.fields.keys():
-			field = self.fields.get(fieldname)
-			widget = getattr(field, 'widget', None)
-			if hasattr(widget, 'widget'):
-				if type(getattr(widget, 'widget', None)) == AutocompleteSearch:
-					autocomplete_fieldnames.append(fieldname)
+		autocomplete_fieldnames = [ fieldname for fieldname in self.fields.keys()
+			if isinstance(getattr( getattr(self.fields.get(fieldname), 'widget', None), 
+				'widget', None), AutocompleteSearch) ]
 		return ' '.join(('category',))
 
 
