@@ -310,7 +310,7 @@ Content.Views.SimpleRedactorEditor = GuruLabs.Views.BaseView.extend({
  				reditor.trigger('content:changed', true);
  			}
  		});
- 		this.model.set('content', celement.redactor('get'));
+ 		this.model.attributes['content'] = celement.redactor('get');
  	},
  	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
 	saveContent : function(html) { this.model.set('content', html); },

@@ -4,6 +4,10 @@ from django.conf import settings
 from django.contrib.sites.models import Site
 from django.core.urlresolvers import reverse
 
+from guru.widgets import AutocompleteSearch
+
+from .widgets import CONTENT_CSS, CONTENT_JS
+
 
 class CategoryForm(forms.ModelForm):
 
@@ -27,8 +31,24 @@ class ArticleForm(forms.ModelForm):
 		@property category_model (content.models.SiteCategory child) : 
 			A SiteCategory child model to be used for classifying article content
 	'''
-
 	category_model = None
+
+	class Media:
+		css = CONTENT_CSS
+		js = CONTENT_JS
+
+	@property
+	def autocomplete_fieldnames(self):
+		''' Space separated list of all autocomplete search fields in the form
+		'''
+		autocomplete_fieldnames = []
+		for fieldname in self.fields.keys():
+			field = self.fields.get(fieldname)
+			widget = getattr(field, 'widget', None)
+			if hasattr(widget, 'widget'):
+				if type(getattr(widget, 'widget', None)) == AutocompleteSearch:
+					autocomplete_fieldnames.append(fieldname)
+		return ' '.join(('category',))
 
 
 class ArticleAdminForm(ArticleForm):

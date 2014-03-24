@@ -26,7 +26,7 @@ $(document).ready(function(){
 		model: scontent_model,
 		el: docbody,
 		apiref: apiref,
-		autocomplete_fieldnames: ['category',],
+		autocomplete_fieldnames: (apiref.attr('autocomplete-fields') || '').split(' '),
 		template_searchitem: template_categorysearchitem,
 	});
 	scontent_autocompletemanager.listenTo(scontent_autocompletemanager,
@@ -50,5 +50,15 @@ $(document).ready(function(){
 		'notification:user', GuruLabsAdmin.userNotification)
 	scontent_adminpage_view.listenTo(scontent_adminpage_view,
 		'notification:error', GuruLabsAdmin.userNotification)
+
+	// Check for unsaved data before unloading the page
+	var page_changes = false;
+	scontent_model.listenTo(scontent_model, 'change', function(){ page_changes = true; });
+	scontent_model.listenTo(scontent_model, 'sync', function(){ page_changes = false; });
+	$(window).on('beforeunload', function(){
+		if ((scontent_model.changedAttributes()) | (page_changes)) {
+			return 'There are changes which have not been saved. Are you sure you want to leave?'
+		}
+	});
 
 });

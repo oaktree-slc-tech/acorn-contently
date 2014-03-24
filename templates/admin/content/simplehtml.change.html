@@ -1,4 +1,4 @@
-{% extends 'blockarticle.change.html' %}
+{% extends 'admin/content/blockarticle.change.html' %}
 
 {% block field_sets %}
 {{ adminform.form.title }}
@@ -16,7 +16,9 @@
 	href-create="{{ adminform.form.url_admin_createarticle }}"
 {% endif %} 
 	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage}}"
-	href-search-category="{{ adminform.form.url_admin_categorysearch }}" />
+	href-search-category="{{ adminform.form.url_admin_categorysearch }}"
+	autocomplete-fields="{{ adminform.form.autocomplete_fieldnames }}" />
+<script src="{{ STATIC_URL}}js/content/admin.edit.simplehtml.js"></script>
 {% endblock %}
 
 {% block submit_buttons_bottom %}
