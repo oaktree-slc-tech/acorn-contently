@@ -219,6 +219,27 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseView.extend({
  		}
  	},
 
+ 	addEditorButton: function(bname, btitle, baction, pos) {
+ 		// Add a button to the editor
+ 		// @input bname: Button name, added to the toolbar with class 're-bname'
+ 		// @input btitle: Button title
+ 		// @input baction (function): Button action
+ 		baction = baction || function(buttonName, buttonDOM, buttonObj, e) {};
+ 		pos = pos || 'buttonAdd';
+ 		this.$editor.redactor(pos, bname, btitle, baction);
+ 	},
+
+ 	getEditorButton: function(bname) {
+ 		// Retrieve a reference to an editor button
+ 		// @input bname: Name of the button reference to retrieve
+ 		return this.$editor.redactor('buttonGet', bname);
+ 	},
+
+ 	getEditorElement: function() {
+ 		// Return a reference to the editor container layer
+ 		return this.$editor.redactor('getBox');
+ 	},
+
  	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
 	saveContent : function(html) { this.model.set(this.fieldname, html); },
 
@@ -238,13 +259,23 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 
 	fieldname: undefined,
 	
-	content_container_classname: '.page-content',
+	content_container_selector: '.page-content',
 	content_container_empty_classname: 'empty-form',
 	contenttype_attribute_name: 'content-type',
 	contentid_attribute_name: 'content-id',
+
+	content_dragmove: true,
+	content_dropzone_selector: '.content-dropzone',
+	content_separator_selector: 'hr.separator.content',
+	content_dropzone_classname_before: 'before',
+	content_dropzone_classname_after: 'after',
+
+	dragmove_classname: 'dragmove',
+	dragmove_over_classname: 'over',
 	
 	content: undefined,
 
+	editor_selectors: '.redactor_editor',
 	content_editors: {
 		'html' : Content.Views.RedactorEditor,
 	},
@@ -255,14 +286,18 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 
 		// Default options
 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 
-			'fieldname', 'content_container_classname', 'contenttype_attribute_name',
-			'contentid_attribute_name', 'content_container_empty_classname', 'content_editors')));
+			'fieldname', 'content_container_selector', 'contenttype_attribute_name',
+			'contentid_attribute_name', 'content_container_empty_classname', 
+			'content_dragmove', 'editor_selectors', 'content_editors')));
 		this.fieldname = options.fieldname;
-		this.contentmanager_container_classname = options.content_container_classname;
+		this.content_container_selector = options.content_container_selector;
 		this.contenttype_attribute_name = options.contenttype_attribute_name;
 		this.contentid_attribute_name = options.contentid_attribute_name;
 		this.content_container_empty_classname = options.content_container_empty_classname;
+		this.content_dragmove = options.content_dragmove;
+		this.editor_selectors = options.editor_selectors;
 		this.content_editors = options.content_editors;
+
 
 		// Create a collection for the content
 		this.collection = new Content.Collections.PageContentCollection(
@@ -270,7 +305,7 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		this.model.addContentCollection(this.collection.modelname, this.collection);
 
 		// Find content and initialize editors
-		this.$(this.content_container_classname).each(function(){
+		this.$(this.content_container_selector).each(function(){
 			celement = $(this);
 			contentmanager.initContentEditor(celement);
 		});
@@ -301,12 +336,94 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 				this.listenTo(cmodel, 'change', function(){
 					contentmanager.model.trigger('change');
 				});
+				// Initialize drag/drop
+				if (this.content_dragmove) this.initDragDrop(cview);
 			} else {
 				throw new Error(
 					'Content manager not able to find an editor for content type ' + ctype);
 			}
 		}
 	},
+
+	initDragDrop: function(cview) {
+		// Initialize drag/drop functionality for the page. Add a new button to the content
+		// editor, initialize drag/move/drop events.
+		var contentmanager = this;
+		cview.addEditorButton('cmsmove', 
+			'Re-order content item', function(){}, 'buttonAddFirst');
+		var cmsmove_element = cview.getEditorButton('cmsmove');
+		// Drag start/end events
+		cmsmove_element.on({
+			dragstart: function(event) {
+				// Show drop zones
+				contentmanager.$(contentmanager.content_dropzone_selector).show();
+				contentmanager.$(contentmanager.content_separator_selector).hide();
+				// Make content editor widgets non-editable 
+				contentmanager.$(contentmanager.editor_selectors).attr('contenteditable', false);
+				// Add data to the drag/drop event - ID
+				event.originalEvent.dataTransfer.setData('id', cview.model.id || cview.model.cid);
+				event.originalEvent.dataTransfer.setData('order', cview.model.get('order') || 0);
+				// Set drag image position
+				var element_container = cview.getEditorElement();
+				var pos_x, pos_y;
+				var offset = element_container.offset();
+				event.originalEvent.dataTransfer.setDragImage(element_container.get(0), 10, 10);
+				element_container.addClass(contentmanager.dragmove_classname);
+				if (cview.model.get('order') == contentmanager.collection.minOrder())
+					cview.$(contentmanager.content_dropzone_selector
+						+ '.' + contentmanager.content_dropzone_classname_before).hide();
+				if (cview.model.get('order') == contentmanager.collection.maxOrder())
+					cview.$(contentmanager.content_dropzone_selector
+						+ '.' + contentmanager.content_dropzone_classname_after).hide()
+			},
+			dragend: function(event) {
+				event.preventDefault();
+				// Hide drop zones
+				contentmanager.$(contentmanager.content_dropzone_selector).hide();
+				contentmanager.$(contentmanager.content_separator_selector).show();
+				// Make content editor widgets editable
+				var element_container = cview.getEditorElement();
+				element_container.removeClass(contentmanager.dragmove_classname);
+				contentmanager.$(contentmanager.editor_selectors).attr('contenteditable', true);
+			},
+		});
+		// Drop events
+		contentmanager.$('.content-dropzone').on({
+			dragover : function(event) { event.preventDefault(); },
+			dragenter: function(event) {
+				event.stopPropagation();
+				event.preventDefault();
+				$(this).addClass(contentmanager.dragmove_over_classname);
+			},
+			dragleave : function(event) {
+				event.stopPropagation();
+				event.preventDefault();
+				$(this).removeClass(contentmanager.dragmove_over_classname);
+			},
+			drop : function(event) {
+				event.preventDefault();
+				var sid, sorder, did, dorder, dposition;
+				var control = $(this);
+				
+				// Source and destination data
+				sid = event.originalEvent.dataTransfer.getData('id');
+				sorder = event.originalEvent.dataTransfer.getData('order');
+				did = cview.model.id || cview.model.cid;
+				dorder = cview.model.get('order') || 0;
+				
+				// Before or after the destination
+				var dposition = 'after'
+				if (control.hasClass(contentmanager.content_dropzone_classname_before))
+					dposition = 'before';
+				if (!_.isUndefined(contentmanager.collection)) {
+					contentmanager.collection.trigger('content:reorder', 
+						sid, sorder, did, dorder, dposition);
+				}
+				control.removeClass(contentmanager.dragmove_over_classname);
+			}
+		});
+	},
+
 
 });
 	
