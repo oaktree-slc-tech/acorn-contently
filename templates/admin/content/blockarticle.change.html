@@ -53,7 +53,7 @@
 	href-search-category="{{ adminform.form.url_admin_categorysearch }}"
 	autocomplete-fields="{{ adminform.form.autocomplete_fieldnames }}" 
 	toggleswitch-fields="{{ adminform.form.toggleswitch_fieldnames }}" />
-{% block content_js_mainscript %}{% endblock %}
+{% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.content.js"></script>{% endblock %}
 {% endblock %}
 
 {% block submit_buttons_bottom %}
