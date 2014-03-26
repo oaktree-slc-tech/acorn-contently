@@ -74,9 +74,6 @@ Content.Models.ContentPage = Content.Models.SimpleContentPage.extend({
 	addContentCollection : function(cname, collection) {
 		var pmodel = this;
 		this.addCollection('pagecontent', cname, collection);
-		this.listenTo(collection, 'pageorder:changed', function(){
-			pmodel.trigger('pageorder:changed');
-		});
 	},
 });
 
@@ -85,6 +82,7 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 	// Model which can be used as a page content block
 
 	ctype : undefined,
+	contentview: undefined,
 
 	defaults : {
 		'order' : 0,
@@ -96,6 +94,8 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 		Content.Models.PageContentModel.prototype.initialize.apply(this, attributes, options);
 		this.ctype = options.ctype;
 	},
+	setContentView: function(cview) { this.contentview = cview; },
+	getContentView: function(cview) { return this.contentview },
 });
 
 
@@ -193,6 +193,7 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseView.extend({
  		this.listenTo(this, 'content:save', function(){
  			seditor.saveContent(this.$el);
  		});
+ 		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
  	},
 
  	initRedactor: function(celement) {
@@ -242,6 +243,14 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseView.extend({
 
  	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
 	saveContent : function(html) { this.model.set(this.fieldname, html); },
+	setFocus: function(animate) {
+		// Scroll to the top of the view and set the focus 
+		animate || (animate = true);
+		if (animate) {
+			$('html', 'body').animate({ scrollTop : this.$el.offset().top }, 300);
+		}
+		this.$editor.redactor('focus');
+	},
 
 });
 
@@ -261,6 +270,7 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 	
 	content_container_selector: '.page-content',
 	content_container_empty_classname: 'empty-form',
+	content_container_last_classname: 'last-related',
 	contenttype_attribute_name: 'content-type',
 	contentid_attribute_name: 'content-id',
 
@@ -278,6 +288,10 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 	editor_selectors: '.redactor_editor',
 	content_editors: {
 		'html' : Content.Views.RedactorEditor,
+	},
+
+	events: {
+		'click #btn_addcontent': 'addContent',
 	},
 
 	initialize: function(options) {
@@ -298,7 +312,6 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		this.editor_selectors = options.editor_selectors;
 		this.content_editors = options.content_editors;
 
-
 		// Create a collection for the content
 		this.collection = new Content.Collections.PageContentCollection(
 			[], { modelname: this.fieldname, });
@@ -309,6 +322,12 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 			celement = $(this);
 			contentmanager.initContentEditor(celement);
 		});
+
+		// Editor/view events
+		this.listenTo(this.collection, 'add', this.updatePageOrder.bind(this));
+		this.listenTo(this.collection, 'remove', this.updatePageOrder.bind(this));
+		this.listenTo(this.model, 'pageorder:changed', this.updatePageOrder.bind(this));
+
 	},
 
 	initContentEditor: function(celement) {
@@ -320,24 +339,37 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 			// Check that content type is available
 			var ctype = celement.attr(this.contenttype_attribute_name);
 			if (_.has(this.content_editors, ctype)) {
+				// ID and order attributes for content block model
+				var cid = celement.attr(this.contentid_attribute_name);
+				var corder = Number(celement.attr('order')) || Number(this.collection.maxOrder()+1);
+				if ((cid == 'None')) cid = undefined;
 				// Create model for the content
-				var cmodel = new Content.Models.PageContentBlock({
-					id: celement.attr(this.contentid_attribute_name),
-					order: celement.attr('order') || this.collection.maxOrder() + 1,
-				});
+				var cmodel = new Content.Models.PageContentBlock({ id: cid, order: corder, });
 				// Initialize content editor for model
 				var cview = new this.content_editors[ctype]({
 					el: celement,
 					model: cmodel,
 				});
+				cmodel.setContentView(cview);
 				// Add content model to collection
 				this.collection.add(cmodel);
 				// Content model events
 				this.listenTo(cmodel, 'change', function(){
-					contentmanager.model.trigger('change');
+					// Trigger change events on contentmanager model
+					contentmanager.model.trigger('change');		
+				});
+				this.listenTo(cmodel, 'change:order', function(){
+					// Update the order attribute of the content element
+					celement.attr('order', cmodel.get('order'));
 				});
 				// Initialize drag/drop
-				if (this.content_dragmove) this.initDragDrop(cview);
+				if (this.content_dragmove) this.initContentViewDragDropEvents(cview);
+				// Add remove button to content editor
+				cview.addEditorButton('cmsdelete',
+					'Remove content block', function(){
+						cview.model.trigger('destroy', cview.model);
+					});
+				return cview;
 			} else {
 				throw new Error(
 					'Content manager not able to find an editor for content type ' + ctype);
@@ -345,13 +377,16 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		}
 	},
 
-	initDragDrop: function(cview) {
-		// Initialize drag/drop functionality for the page. Add a new button to the content
-		// editor, initialize drag/move/drop events.
+	initContentViewDragDropEvents: function(cview) {
+		// Initialize drag/drop functionality for controls within a view. Add a new 
+		// button to the content editor, initialize drag events, initialize drop
+		// events. Called for each content view controlled by the content manager.
+
 		var contentmanager = this;
 		cview.addEditorButton('cmsmove', 
 			'Re-order content item', function(){}, 'buttonAddFirst');
 		var cmsmove_element = cview.getEditorButton('cmsmove');
+		
 		// Drag start/end events
 		cmsmove_element.on({
 			dragstart: function(event) {
@@ -387,8 +422,9 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 				contentmanager.$(contentmanager.editor_selectors).attr('contenteditable', true);
 			},
 		});
-		// Drop events
-		contentmanager.$('.content-dropzone').on({
+
+		// Drop Events
+		cview.$('.content-dropzone').on({
 			dragover : function(event) { event.preventDefault(); },
 			dragenter: function(event) {
 				event.stopPropagation();
@@ -415,15 +451,72 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 				var dposition = 'after'
 				if (control.hasClass(contentmanager.content_dropzone_classname_before))
 					dposition = 'before';
-				if (!_.isUndefined(contentmanager.collection)) {
-					contentmanager.collection.trigger('content:reorder', 
-						sid, sorder, did, dorder, dposition);
-				}
+				contentmanager.reorderContent(sid, sorder, did, dorder, dposition);
 				control.removeClass(contentmanager.dragmove_over_classname);
 			}
 		});
+		
 	},
 
+	addContent: function() {
+		var contentmanager = this;
+		// Create a new container for the content
+		var econtainer = contentmanager.$(contentmanager.content_container_selector
+			+ '.' + contentmanager.content_container_empty_classname);
+		var mcontainer = econtainer.clone().removeClass(contentmanager.content_container_empty_classname 
+			+ ' ' + contentmanager.content_container_last_classname);
+		// Add to the DOM
+		econtainer.before(mcontainer);
+		var cview = contentmanager.initContentEditor(mcontainer);
+		cview.setFocus();
+	},
+
+	reorderContent: function(sid, sorder, did, dorder, dposition) {
+		// Reorder the order of content block objects after a drag/drop event
+		// @input sid: Source id (element to be moved)
+		// @input sorder: Original order number of the source
+		// @input did: Destination id
+		// @input dorder: Original order number of the destination
+		// @input dposition: Whether the block should be added before or after
+		//	the destination.
+
+		var source, dest;
+		// Source and destination models
+		source = this.collection.get(sid);
+		dest = this.collection.get(did);
+		if ((!_.isUndefined(source)) & (!_.isUndefined(dest))) {
+			// Source and destination views
+			var sview, dview, sindex, dindex, sdindex;
+			sview = source.getContentView();
+			dview = dest.getContentView();
+			// Retrieve index of the source model
+			sindex = this.collection.indexOf(source);
+			// Remove source from collection
+			this.collection.remove(source, { silent: true, });
+			// Retrieve index of the destination model
+			dindex = this.collection.indexOf(dest);
+			// Update content position
+			if (dposition == 'before'){
+				// Move source before destination
+				dview.$el.before(sview.$el);
+				if (dindex > 0) sdindex = dindex-1;
+				else sdindex = 0;
+			} else {
+				// Move source after the destination
+				dview.$el.after(sview.$el);
+				sdindex = dindex+1;
+			}
+			// Add source model to colleciton at appropriate location
+			this.collection.add(source, { at: sdindex, silent: true });
+			// Trigger an update of the collection
+			this.model.trigger('pageorder:changed');
+		}
+	},
+
+	updatePageOrder: function() {
+		var contentmanager = this;
+		this.collection.each(function(bmodel, bkey){ bmodel.set('order', Number(bkey+1)); });
+	},
 
 });
 	
