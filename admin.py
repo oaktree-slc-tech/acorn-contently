@@ -102,6 +102,8 @@ class ContentBlockArticleAdmin(ArticleAdmin):
 
 	ctypes = {}
 
+	change_form_template = 'admin/content/blockarticle.change.html'
+
 	def __init__(self, *args, **kwargs):
 		if not self.ctypes:
 			raise ConfigurationError('Unable to initialize the ContentBlockArticleAdmin. '
@@ -135,6 +137,6 @@ class HtmlContentBlockAdminInline(ContentBlockAdminInline):
 	formfield_overrides = {
 		models.TextField : {'widget' : RedactorBackboneAdminWidget, },
 	}
-	
+
 	template = 'admin/content/includes/html.content.change.html'
 	
