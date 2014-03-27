@@ -31,61 +31,61 @@ IMAGE_ENCODING_TYPES = {
 }
 
 
-def update_model_data(cobject, field, value):
-	'''Update the model data with the provided value'''
+# def update_model_data(cobject, field, value):
+#	'''Update the model data with the provided value'''
 
 	# Verify that the field is in the model, update value
-	if field in cobject.__dict__.keys():
-		cobject.__dict__[field] = value
-	else:
-		raise OperationError('Unable to update model property',
-			error_code='invalid-attribute',
-			user_message='Unable to update the model property. '
-				+ 'Field %s does not exist' % str(field),
-			http_code=409)
+#	if field in cobject.__dict__.keys():
+#		cobject.__dict__[field] = value
+#	else:
+#		raise OperationError('Unable to update model property',
+#			error_code='invalid-attribute',
+#			user_message='Unable to update the model property. '
+#				+ 'Field %s does not exist' % str(field),
+#			http_code=409)
 
 
-def resizeImage(image_, size_):
-	'''Resize the provided image while maintaining aspect ratio'''
+# def resizeImage(image_, size_):
+#	'''Resize the provided image while maintaining aspect ratio'''
 	
 	# Create PIL size object
-	size = size_, size_
+#	size = size_, size_
 
 	# Retrieve extension and mimetype of the file
-	try:
-		image_ext = os.path.splitext(image_.name)[1].lstrip('.').upper()
-		assert image_ext in IMAGE_ENCODING_TYPES
-		mimetype_ = mimetypes.guess_type(image_.name)
-		if mimetype_ is not None: image_type = mimetype_[0]
-	except: raise IOError('Image type is not supported')
+#	try:
+#		image_ext = os.path.splitext(image_.name)[1].lstrip('.').upper()
+#		assert image_ext in IMAGE_ENCODING_TYPES
+#		mimetype_ = mimetypes.guess_type(image_.name)
+#		if mimetype_ is not None: image_type = mimetype_[0]
+#	except: raise IOError('Image type is not supported')
 
 	# Create tempfile to perform resize
-	try: 
-		tmp = tempfile.NamedTemporaryFile(delete=False)
-		for line_ in image_:
-			tmp.write(line_)
-		tmp.close()
-	except: raise IOError('Unable to create temp file')
+#	try: 
+#		tmp = tempfile.NamedTemporaryFile(delete=False)
+#		for line_ in image_:
+#			tmp.write(line_)
+#		tmp.close()
+#	except: raise IOError('Unable to create temp file')
 	
 	# Generate thumbnail
-	try:
-		img = Image.open(tmp.name)
-		img.thumbnail(size, Image.ANTIALIAS)
-	except: raise IOError('Unable to resize image')
+#	try:
+#		img = Image.open(tmp.name)
+#		img.thumbnail(size, Image.ANTIALIAS)
+#	except: raise IOError('Unable to resize image')
 
 	# Return resized image as a JPEG
-	try:
-		rstring = StringIO.StringIO()
-		img.save(rstring, IMAGE_ENCODING_TYPES[image_ext])
-		rfile = InMemoryUploadedFile(
-			rstring, None, image_.name, image_type, rstring.len, None)
-	except: raise IOError('Unable to write image to disk')
+#	try:
+#		rstring = StringIO.StringIO()
+#		img.save(rstring, IMAGE_ENCODING_TYPES[image_ext])
+#		rfile = InMemoryUploadedFile(
+#			rstring, None, image_.name, image_type, rstring.len, None)
+#	except: raise IOError('Unable to write image to disk')
 
 	# Delete temp file
-	try: os.remove(tmp.name)
-	except: raise IOError('Unable to delete temp file')
+#	try: os.remove(tmp.name)
+#	except: raise IOError('Unable to delete temp file')
 
-	return rfile
+#	return rfile
 
 PUBLISHED_DRAFT = (
 	(True, 'Published'),
@@ -133,7 +133,7 @@ class ContentType(GuruModel):
 class SimpleHtmlContent(MPTTModel, ContentType):
 	''' Simple content model which provides a simple model that can be used for HTML content
 	'''
-	content = models.TextField('Conent', null=True, blank=True)
+	content = models.TextField('Content', null=True, blank=True)
 	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
 
 	# Field types
@@ -149,19 +149,51 @@ class SitePage(MPTTModel, ContentType):
 	''' Content model which can link to multiple types of content including HTML, images, 
 		videos, and others. Linked content should inherit from the ContentBlock type 
 		(abstract model).
+
+		@property content_models (dictionary of content models indexed to content type):
+			A dictionary of content models to be used in the page indexed to the content type.
+			Exampel:
+
+				content_models = { 'html' : HtmlContentBlock, 'image' : ImageContentBlock }
 	'''
+
 	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
+	
+	content_models = {}
 
 	class Meta:
 		abstract = True
 		unique_together = ('parent', 'url_stub')
 
+	def __init__(self, *args, **kwargs):
+		if not self.content_models:
+			raise OperationError('Content models have been defined. Please add a dictionary of '
+				+ 'valid ContentBlock models to the page content_models property indexed '
+				+ 'to their content type tag')
+		super(SitePage, self).__init__(*args, **kwargs)
+
+	def pagecontent_bytype(self, modelinstance=True):
+		'''	Return a dictionary of all content blocks associated with the model, indexed
+			by content type. Example:
+
+				{ 'html' : [model1, model2, model3, ... ], 'image' : [image1, image2, ... ] }
+
+			@input modelinstance (default=True): Return full model instances.
+				When set to false, only the primary keys of the model are returned.
+		'''
+		mcontent = {}
+		for ctype in self.content_models.keys():
+			contentmodel = self.content_models.get(ctype)
+			if modelinstance: mcontent[ctype] = contentmodel.objects.filter(article=self)
+			else: mcontent[ctype] = [cmodel.pk for cmodel in contentmodel.objects.filter(article=self)]
+		return mcontent
+
 	@property
 	def pagecontent(self):
 		pcontent = []
-		for contentmodel in self.content_models:
-			pcontent.append(contentmodel.objects.filter(article=self))
-		return sorted(list(chain(*pcontent)), key=lambda block: block.order)
+		for contentblock in self.pagecontent_bytype().values():
+			pcontent.extend(contentblock)
+		return sorted(pcontent, key=lambda block: block.order)
 
 
 
@@ -203,7 +235,7 @@ class HtmlContentBlock(ContentBlock):
 	contenttype = 'html'
 
 	class Meta:
-		abstract = True
+		abstract = True 
 
 
 # Site Category - Base Models

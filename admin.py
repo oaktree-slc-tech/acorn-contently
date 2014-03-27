@@ -24,7 +24,7 @@ import guru.widgets as guru_widgets
 
 # Model Imports
 from .models import SiteCategory, HtmlContentBlock
-from .forms import CategoryForm, ArticleAdminForm
+from .forms import CategoryForm, ArticleAdminForm, ContentBlockArticleAdminForm
 from .widgets import RedactorBackboneAdminWidget, CONTENT_CSS, CONTENT_JS
 
 
@@ -34,6 +34,9 @@ class CategoryAdmin(SearchModelAdmin):
 	'''	Admin structure which can be used for CMS category CRUD operations.
 		Provides support JSON based searching of model records.
 	'''
+
+	form = CategoryForm
+
 	list_display = ('title', 'description', 'url_stub')
 	form = CategoryForm
 	fieldsets = (
@@ -96,19 +99,18 @@ class ArticleAdmin(RestModelAdmin):
 
 class ContentBlockArticleAdmin(ArticleAdmin):
 	'''	Article admin structure appropriate for use with content block article models
-
-		@property ctypes: Dictionary of content block models, indexed by the content type
 	'''
-
-	ctypes = {}
-
+	form = ContentBlockArticleAdminForm
 	change_form_template = 'admin/content/blockarticle.change.html'
 
 	def __init__(self, *args, **kwargs):
-		if not self.ctypes:
+		super(ContentBlockArticleAdmin, self).__init__(*args, **kwargs)
+		if not self.model.content_models:
 			raise ConfigurationError('Unable to initialize the ContentBlockArticleAdmin. '
 				+ 'No content block types provided.')
-		super(ContentBlockArticleAdmin, self).__init__(*args, **kwargs)
+		if not issubclass(self.form, ContentBlockArticleAdminForm):
+			raise ConfigurationError('The validation form for the content block admin should '
+				+ 'be a child class of ContentBlockArticleAdminForm')
 
 
 
@@ -117,6 +119,7 @@ class ContentBlockArticleAdmin(ArticleAdmin):
 class ContentBlockAdminInline(admin.StackedInline):
 
 	max_num = 0
+	ordering = ('order',)
 
 	@classonlymethod
 	def blockmodel(cls, blockmodel):

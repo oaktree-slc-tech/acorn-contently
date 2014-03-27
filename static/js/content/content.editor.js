@@ -63,8 +63,9 @@ Content.Models.ContentPage = Content.Models.SimpleContentPage.extend({
 			pmodel.addContentCollection(cname, collection);
 		});
 	},
-	toJSON: function() {
-		var mjson = Content.Models.SimpleContentPage.prototype.toJSON.apply(this);
+	toJSON: function(options) {
+		options = options || {};
+		var mjson = Content.Models.SimpleContentPage.prototype.toJSON.apply(this, [options,]);
 		_.each(this.pagecontent, function(rcollection, rname){
 			mjson[rname] = rcollection.toJSON();
 		});
@@ -92,6 +93,13 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'ctype')));
 		Content.Models.PageContentModel.prototype.initialize.apply(this, [attributes, options]);
 		this.ctype = options.ctype;
+	},
+	toJSON: function(options) {
+		options = options || {};
+		console.log('Saving Content Block: ' + this.ctype);
+		var mjson = Content.Models.PageContentModel.prototype.toJSON.apply(this, [options,]);
+		if (!_.has(mjson, 'ctype')) mjson['ctype'] = this.ctype
+		return mjson;
 	},
 	setContentView: function(cview) { this.contentview = cview; },
 	getContentView: function(cview) { return this.contentview },
@@ -290,7 +298,8 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 				var corder = Number(celement.attr('order')) || Number(this.collection.maxOrder()+1);
 				if ((cid == 'None')) cid = undefined;
 				// Create model for the content
-				var cmodel = new Content.Models.PageContentBlock({ id: cid, order: corder, });
+				var cmodel = new Content.Models.PageContentBlock(
+					{ id: cid, order: corder, }, { ctype: ctype });
 				// Initialize content editor for model
 				var cview = new this.content_editors[ctype]({
 					el: celement,

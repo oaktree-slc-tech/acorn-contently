@@ -1,7 +1,8 @@
 from django.conf import settings
+from django import forms
+
 from guru.widgets import class_options_string, append2class, AutocompleteSearch
 import guru.widgets as guru_widgets
-from django import forms
 
 REDACTOR_COREJS = (
 	settings.STATIC_URL + 'js/jquery/jquery-min.js',

@@ -1,3 +1,5 @@
+import copy
+
 from django import forms
 from django.conf import settings
 
@@ -6,6 +8,7 @@ from django.core.urlresolvers import reverse
 
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 
+from guru.errors import OperationError, ConfigurationError
 import guru.widgets as guru_widgets
 import guru.forms as guru_forms
 # from guru.widgets import AutocompleteSearch
@@ -45,6 +48,129 @@ class ArticleForm(guru_forms.BackboneModelForm):
 		}
 
 
+class ContentBlockArticleForm(ArticleForm):
+	''' Article validation form appropriate for use with Contently content block models
+	'''
+
+	contentblock_modelforms = {}
+	contentblock_validforms = {}
+	pagecontent = []
+	opdetails = {}
+
+	def __init__(self, *args, **kwargs):
+		''' Initialize the model form: create contentblock forms for validating page content,
+			retrieve page content data and store for later validation
+		'''
+		# Instantiate base model form
+		super(ContentBlockArticleForm, self).__init__(*args, **kwargs)
+		# Verify that there are content models attached to the form
+		contentblock_models = getattr(self._meta.model, 'content_models', {})
+		if not contentblock_models:
+			raise ConfigurationError('No content models have been attached to the form')
+		# Create model forms for the content block models
+		for ctype in contentblock_models:
+			contentblock_modelform = self.createContentBlockForm(ctype, contentblock_models.get(ctype))
+			self.contentblock_modelforms[ctype] = contentblock_modelform
+		# Retrieve page content data
+		try: self.pagecontent = sorted(args[0].get('content', []), key=lambda c: c.get('order', 0))
+		except: self.pagecontent = []
+
+	def contentBlockLinkField(self, cmodel):
+		''' Retrieve name of field which links content and parent model
+			@input cmodel: Content block model for which the link fieldname should be retrieved
+		'''
+		clink_fieldname = None
+		clinks = [fname for fname in cmodel.rel_fieldnames]	
+		if len(clinks) > 1:
+			raise OperationError('Found more than one foreign key to external models. '
+				+ 'Content block models should have only a single foreign key which points to '
+				+ "the content's parent.")
+		elif len(clinks) == 1: clink_fieldname = clinks[0]
+		if not clink_fieldname:
+			raise OperationError('Unable to locate a valid foreign key which points to '
+				+ "the content's parent")
+
+		return clink_fieldname
+
+	def createContentBlockForm(self, ctype, cmodel):
+		''' Create a model form for the content block model
+			@input ctype: Content type of the model
+			@input cmodel: Content model class
+		'''
+		meta = type('Meta', (), { 'model' : cmodel })
+		contentblock_modelform = type('ModelForm', (forms.ModelForm, ), {'Meta' : meta })
+		clfieldname = self.contentBlockLinkField(cmodel)
+		clfield = contentblock_modelform.base_fields.get(clfieldname)
+		if clfield: clfield.required = False
+		return contentblock_modelform
+
+	def clean(self):
+		''' Validate page model and content block data
+		'''
+		# Validate core model data
+		cleaned_data = super(ContentBlockArticleForm, self).clean()
+		
+		# Validate content model data
+		contentblock_models = getattr(self._meta.model, 'content_models', {})
+		for pcontent in self.pagecontent:
+			
+			# Content type, model, and form
+			ctype = pcontent.get('ctype')
+			cmodel = contentblock_models.get(ctype)
+			cform = self.contentblock_modelforms.get(ctype)
+			if not cmodel or not cform:
+				raise forms.ValidationError('This page is not able to save %s content' % ctype)
+			
+			# Create a copy of the data
+			cdata = copy.copy(pcontent)
+			
+			# Retrieve a copy of content model instance
+			if cdata.get('id'):
+				try: cobject = cmodel.objects.get(pk=cdata.get('id'))
+				except cmodel.DoesNotExist: 
+					raise forms.ValidationError(
+						'The page content provided %s (id: %s) does not exist' 
+							% (ctype, cdata.get('id')))
+			else: cobject=None
+
+			# Retrieve name of field which links content and parent model
+			try: clfieldname = self.contentBlockLinkField(cmodel)
+			except OperationError as err: raise forms.ValidationError(err.message)
+
+			if self.instance: cdata[clfieldname] = self.instance.pk
+
+			# Create form instance/validate data
+			cform_instance = cform(cdata, instance=cobject)
+			if cform_instance.is_valid():
+				# Add validated content form to 
+				self.contentblock_validforms[cdata.get('order')] = cform_instance
+			else:
+				print cform_instance.errors
+				raise forms.ValidationError('Unable to save content page')
+
+		return cleaned_data
+
+	def save(self, *args, **kwargs):
+		'''	Save the model instance and all related content blocks
+		'''
+		# Save the parent model instance
+		pmodel = super(ContentBlockArticleForm, self).save(*args, **kwargs)
+		
+		# Track references to content to facilitate backend sync
+		contentblock_validatedmodels = {}
+		
+		# Save model forms with valid instances attached
+		for cmform in filter(lambda cform: cform.instance, self.contentblock_validforms.values()):
+			clfield = self.contentBlockLinkField(cmform.instance)
+			cminstance = cmform.save(commit=False)
+			# Check that the parent model pk matches the content block link pk
+			if not pmodel.pk == getattr(getattr(cminstance, clfield, None), 'pk', None):
+				setattr(cminstance, clfield, pmodel)
+			# Commit changes to the database
+			cminstance.save()
+
+		# Sync client model state with backend state
+			# Remove blocks from backend not present in frontend
 
 class ArticleAdminForm(ArticleForm):
 	''' Article validation form appropriate for use with Contently simple content
@@ -53,6 +179,10 @@ class ArticleAdminForm(ArticleForm):
 		@property category_model(content.models.SiteCategory child) : 
 			A SiteCategory child model to be used for classifying article contents
 	'''
+
+	def category_model_inheritance_error(self):
+		raise ConfigurationError(
+			'The category model should be a child of content.models.SiteCategory', http_code=500)
 
 	@property
 	def url_admin_categorysearch(self):
@@ -63,9 +193,8 @@ class ArticleAdminForm(ArticleForm):
 				+ 'be added to the model definition as the category_model property',
 				http_code=500)
 		if not hasattr(self.category_model, 'app_model_labels'):
-			raise ConfigurationError('The category model should be a child of '
-				+ 'content.models.SiteCategory',
-				http_code=500)
+			self.category_model_inheritance_error()
+			
 		return reverse('admin:%s-%s-lookup' % self.category_model.app_model_labels)
 
 	@property
@@ -76,8 +205,7 @@ class ArticleAdminForm(ArticleForm):
 			raise ConfigurationError('No model intance has been defined for the form',
 				http_code=500)
 		if not hasattr(self._meta.model, 'app_model_labels'):
-			raise ConfigurationError('The content model should be a child of '
-				+ 'guru.models.GuruModel')
+			self.category_model_inheritance_error()
 		return reverse('admin:%s-%s-apicreate' % self._meta.model.app_model_labels)
 
 	@property
@@ -85,3 +213,11 @@ class ArticleAdminForm(ArticleForm):
 		''' Url for the model's index page
 		'''
 		return reverse('admin:%s_%s_changelist' % self._meta.model.app_model_labels)
+
+
+class ContentBlockArticleAdminForm(ContentBlockArticleForm, ArticleAdminForm):
+	''' Article validation form appropriate for use with Contently content block
+		models and the Django admin interface. Validates and updates content block
+		models that have been provided in the content models property.
+	'''
+	pass
