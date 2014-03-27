@@ -281,6 +281,7 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		this.listenTo(this.collection, 'add', this.updatePageOrder.bind(this));
 		this.listenTo(this.collection, 'remove', this.updatePageOrder.bind(this));
 		this.listenTo(this.model, 'pageorder:changed', this.updatePageOrder.bind(this));
+		this.listenTo(this.model, 'sync:response', this.syncServerResponse.bind(this));
 
 	},
 
@@ -472,6 +473,19 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		var contentmanager = this;
 		this.collection.each(function(bmodel, bkey){ bmodel.set('order', Number(bkey+1)); });
 	},
+
+	syncServerResponse: function(sresponse) {
+		// Process data sent from the server: retrieve new model ID tags
+		sresponse = sresponse || {};
+		var contentmanager = this;
+		console.log('Response from the server: ' + JSON.stringify(sresponse));
+		if (_.has(sresponse, 'contentblock_id')) {
+			_.each(sresponse.contentblock_id, function(cid, cindex){
+				var cmodel = contentmanager.collection.at(cindex-1)
+				if (!_.isUndefined(cmodel)) cmodel.set('id', cid);
+			});
+		}
+	}
 
 });
 

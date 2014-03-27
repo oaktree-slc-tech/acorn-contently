@@ -1,4 +1,4 @@
-import copy
+import copy, logging
 
 from django import forms
 from django.conf import settings
@@ -14,6 +14,8 @@ import guru.forms as guru_forms
 # from guru.widgets import AutocompleteSearch
 
 from .widgets import CONTENT_CSS, CONTENT_JS
+
+logger = logging.getLogger(__name__)
 
 
 class CategoryForm(forms.ModelForm):
@@ -52,25 +54,27 @@ class ContentBlockArticleForm(ArticleForm):
 	''' Article validation form appropriate for use with Contently content block models
 	'''
 
-	contentblock_modelforms = {}
-	contentblock_validforms = {}
-	pagecontent = []
-	opdetails = {}
-
 	def __init__(self, *args, **kwargs):
 		''' Initialize the model form: create contentblock forms for validating page content,
 			retrieve page content data and store for later validation
 		'''
 		# Instantiate base model form
 		super(ContentBlockArticleForm, self).__init__(*args, **kwargs)
+		self.contentblock_modelforms = {}
+		self.contentblock_validforms = {}
+		self.pagecontent = []
+		self.opdetails = {}
+		
 		# Verify that there are content models attached to the form
 		contentblock_models = getattr(self._meta.model, 'content_models', {})
 		if not contentblock_models:
 			raise ConfigurationError('No content models have been attached to the form')
+		
 		# Create model forms for the content block models
 		for ctype in contentblock_models:
 			contentblock_modelform = self.createContentBlockForm(ctype, contentblock_models.get(ctype))
 			self.contentblock_modelforms[ctype] = contentblock_modelform
+		
 		# Retrieve page content data
 		try: self.pagecontent = sorted(args[0].get('content', []), key=lambda c: c.get('order', 0))
 		except: self.pagecontent = []
@@ -97,11 +101,9 @@ class ContentBlockArticleForm(ArticleForm):
 			@input ctype: Content type of the model
 			@input cmodel: Content model class
 		'''
-		meta = type('Meta', (), { 'model' : cmodel })
-		contentblock_modelform = type('ModelForm', (forms.ModelForm, ), {'Meta' : meta })
 		clfieldname = self.contentBlockLinkField(cmodel)
-		clfield = contentblock_modelform.base_fields.get(clfieldname)
-		if clfield: clfield.required = False
+		meta = type('Meta', (), { 'model' : cmodel, 'exclude' : [ clfieldname, ] })
+		contentblock_modelform = type('ModelForm', (forms.ModelForm, ), {'Meta' : meta })
 		return contentblock_modelform
 
 	def clean(self):
@@ -144,33 +146,63 @@ class ContentBlockArticleForm(ArticleForm):
 			if cform_instance.is_valid():
 				# Add validated content form to 
 				self.contentblock_validforms[cdata.get('order')] = cform_instance
-			else:
-				print cform_instance.errors
-				raise forms.ValidationError('Unable to save content page')
+			else: raise forms.ValidationError('Unable to save content page')
 
 		return cleaned_data
 
 	def save(self, *args, **kwargs):
-		'''	Save the model instance and all related content blocks
+		'''	Save the model instance and all related content blocks. Both the parent
+			model instance and content blocks instances are saved as part of the routine,
+			regardless of whether commit=False is passed as an argument.
 		'''
 		# Save the parent model instance
 		pmodel = super(ContentBlockArticleForm, self).save(*args, **kwargs)
+		pmodel.save()
 		
 		# Track references to content to facilitate backend sync
-		contentblock_validatedmodels = {}
+		pmodel_pagecontent = pmodel.pagecontent_bytype(modelinstance=False)
+		contentblock_id = {}
 		
 		# Save model forms with valid instances attached
 		for cmform in filter(lambda cform: cform.instance, self.contentblock_validforms.values()):
+			
 			clfield = self.contentBlockLinkField(cmform.instance)
 			cminstance = cmform.save(commit=False)
+			
 			# Check that the parent model pk matches the content block link pk
-			if not pmodel.pk == getattr(getattr(cminstance, clfield, None), 'pk', None):
-				setattr(cminstance, clfield, pmodel)
+			try: pkmatch = pmodel.pk == getattr(getattr(cminstance, clfield, None), 'pk', None)
+			except: pkmatch = False
+			finally:
+				# If needed, update the content block foreign key link
+				if not pkmatch: setattr(cminstance, clfield, pmodel)
+			
 			# Commit changes to the database
+			reportkey = False
+			if not cminstance.pk: reportkey = True
 			cminstance.save()
+			if reportkey: contentblock_id[cminstance.order] = cminstance.pk
+
+			# Remove model instance pk from sync list
+			if cminstance.pk in pmodel_pagecontent.get(cminstance.contenttype, []):
+				pmodel_pagecontent[cminstance.contenttype].remove(cminstance.pk)
 
 		# Sync client model state with backend state
-			# Remove blocks from backend not present in frontend
+		contentblock_models = getattr(self._meta.model, 'content_models', {})
+		for ctype in pmodel_pagecontent.keys():
+			if ctype in contentblock_models.keys():
+				contentmodel = contentblock_models.get(ctype)
+				for cpk in pmodel_pagecontent.get(ctype):
+					# Remove content blocks from backend model
+					try:
+						cminstance = contentmodel.objects.get(pk=cpk)
+						cminstance.delete()
+					except cminstance.DoesNotExist: pass
+
+		# Report relevant operation details
+		if contentblock_id: self.opdetails['contentblock_id'] = contentblock_id
+
+		return pmodel
+
 
 class ArticleAdminForm(ArticleForm):
 	''' Article validation form appropriate for use with Contently simple content
