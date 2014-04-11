@@ -120,7 +120,7 @@ Content.Views.ContentPageView = GuruLabs.Views.FormView.extend({
 
 // HTML Content - Edit
 
-Content.Views.RedactorEditor = GuruLabs.Views.BaseView.extend({
+Content.Views.RedactorEditor = GuruLabs.Views.BaseModelView.extend({
 	// Redactor HTML editing view suitable for simple HTML page content models.
 	// For models that make use of multiple content blocks, use the Redactor editor class.
 
