@@ -90,7 +90,7 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 	},
 	initialize: function(attributes, options) {
 		options || (options = {});
-		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'ctype')));
+		_.defaults(options, _.extend({}, _.pick(this, 'ctype')));
 		Content.Models.PageContentModel.prototype.initialize.apply(this, [attributes, options]);
 		this.ctype = options.ctype;
 	},
@@ -143,7 +143,7 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseView.extend({
  		options = options || {};
 
  		// View options
- 		_.defaults(options, _.extend(this.odefaults, _.pick(this, 'fieldname', 'editor_classname')));
+ 		_.defaults(options, _.extend({}, _.pick(this, 'fieldname', 'editor_classname')));
  		var seditor = this;
  		this.fieldname = options.fieldname;
  		this.editor_classname = options.editor_classname;
@@ -253,7 +253,7 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		var contentmanager = this;
 
 		// Default options
-		_.defaults(options, _.extend(this.odefaults, _.pick(this, 
+		_.defaults(options, _.extend({}, _.pick(this, 
 			'fieldname', 'content_container_selector', 'contenttype_attribute_name',
 			'contentid_attribute_name', 'content_container_empty_classname', 
 			'content_dragmove', 'editor_selectors', 'content_editors')));
