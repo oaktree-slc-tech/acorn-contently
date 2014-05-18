@@ -35,6 +35,8 @@ $(document).ready(function(){
 		el: docbody,
 		model: scontent_model,
 		toggleswitch_fieldnames: (apiref.attr('toggleswitch-fields') || '').split(' ')
+			|| GuruLabs.toggleswitch_fieldnames(docbody),
+
 	});
 
 	// Content editor for the page

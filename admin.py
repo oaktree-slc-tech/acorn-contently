@@ -37,12 +37,12 @@ class CategoryAdmin(SearchModelAdmin):
 
 	form = CategoryForm
 
-	list_display = ('title', 'description', 'url_stub')
+	list_display = ('title', 'url_stub')
 	form = CategoryForm
 	fieldsets = (
 			(None, {
 				'classes' : ('content-main', 'admin_changecategory'),
-				'fields' : ('title', 'description', 
+				'fields' : ('title',  
 					('site', 'url_stub'))
 			}),
 		)
@@ -78,7 +78,7 @@ class ArticleAdmin(RestModelAdmin):
 	category_model = None
 
 	formfield_overrides = {
-		models.TextField : {'widget' : RedactorBackboneAdminWidget, },
+		models.TextField : { 'widget' : RedactorBackboneAdminWidget, },
 	}
 
 	change_form_template = 'admin/content/simplehtml.change.html'

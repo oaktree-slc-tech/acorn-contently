@@ -22,7 +22,7 @@ class CategoryForm(forms.ModelForm):
 
 	class Media:
 		css = {
-			'all' : (settings.STATIC_URL + 'css/guru-admin.css',)
+			'all' : (settings.STATIC_URL + 'css/base/admin.guru.base.css',)
 		}
 
 	title = forms.CharField(widget=forms.TextInput(
@@ -45,9 +45,14 @@ class ArticleForm(guru_forms.BackboneModelForm):
 	class Media:
 		css = CONTENT_CSS
 		js = CONTENT_JS
+
+	class Meta:
 		widgets = {
 			'published' : guru_widgets.BackboneGuruSwitch,
 		}
+
+	title = forms.CharField(widget=forms.TextInput(
+		attrs={'placeholder':'Page Title', 'class' : 'page-title'}))
 
 
 class ContentBlockArticleForm(ArticleForm):
@@ -211,6 +216,9 @@ class ArticleAdminForm(ArticleForm):
 		@property category_model(content.models.SiteCategory child) : 
 			A SiteCategory child model to be used for classifying article contents
 	'''
+
+	title = forms.CharField(widget=forms.TextInput(
+		attrs={'placeholder':'Page Title', 'class' : 'page-title'}))
 
 	def category_model_inheritance_error(self):
 		raise ConfigurationError(
