@@ -108,6 +108,9 @@ class ContentType(GuruModel):
 		null=True, blank=True, editable=False)
 	published = models.BooleanField('Published/Draft', default=False, choices=PUBLISHED_DRAFT)
 
+	error_template = '<p>A content block with url, %s, does not exist. You can create '
+        + 'one from the site administration page.</p>'
+
 	class Meta:
 		abstract = True
 
