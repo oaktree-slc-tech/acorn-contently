@@ -45,7 +45,7 @@ CONTENT_CSS = {
 CONTENT_JS = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + JQUERY_DND \
 	+ guru_widgets.MLIGHTBOX_JS + guru_widgets.NOTY_JS \
 	+ guru_widgets.BASE_BACKBONE_JS + guru_widgets.BASE_BACKBONE_JS_ADMIN \
-	+ guru_widgets.AUTOCOMPLETE_BACKBONE_JS + guru_widgets.BASE_FUNCTIONS
+	+ guru_widgets.AUTOCOMPLETE_BACKBONE_JS + guru_widgets.ADMIN_BASE_FUNCTIONS
 
 	
 class RedactorCoreWidget(forms.Textarea):
