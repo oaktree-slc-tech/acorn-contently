@@ -99,7 +99,7 @@ class ContentType(GuruModel):
 	'''	Base model used for HTML site content (abstract model)
 	'''
 
-	title = models.CharField(max_length=512)
+	title = models.CharField('Title', max_length=512)
 	url_stub = models.CharField('Permalink', 
 		max_length=128, null=True, blank=True)
 	created = models.DateTimeField('Date Created',
@@ -130,8 +130,19 @@ class ContentType(GuruModel):
 	def __unicode__(self): return ' : '.join((self.title,))
 
 
+class SimpleTextContent(ContentType):
+	'''	Content model which can be used for text based content. This includes
+		text based markup (such as markdown, textile, or LaTeX)
+	'''
+
+	content = models.TextField('Content', null=True, blank=True)
+
+	class Meta:
+		abstract = True
+
+
 class SimpleHtmlContent(MPTTModel, ContentType):
-	''' Simple content model which provides a simple model that can be used for HTML content
+	''' Content model which can be used for simple HTML content
 	'''
 	content = models.TextField('Content', null=True, blank=True)
 	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
