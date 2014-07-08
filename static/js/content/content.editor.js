@@ -128,7 +128,7 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseModelView.extend({
 	//	identify the editor text-area.
 
  	// View properties
- 	fieldname: 'content',			// Mode field name
+ 	fieldname: 'content',			// Model field name
  	autosave_timerid: undefined,	
 
  	// Content changed
@@ -143,7 +143,10 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseModelView.extend({
  		options = options || {};
 
  		// View options
- 		_.defaults(options, _.extend({}, _.pick(this, 'fieldname', 'editor_classname')));
+ 		_.defaults(options, _.extend({}, {
+ 			fieldname: this.fieldname,
+ 			editor_classname: this.editor_classname,
+ 		}));
  		var seditor = this;
  		this.fieldname = options.fieldname;
  		this.editor_classname = options.editor_classname;
