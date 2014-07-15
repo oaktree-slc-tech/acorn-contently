@@ -1,0 +1,16 @@
+/* ACE Code Editor */
+.code-edit-container {
+	display: block;
+	height: 75vh;
+	width: 100%;
+	position: relative;
+
+	.code-edit {
+		display: block;
+		position: absolute !important;
+		left: 0px;
+		right: 0px;
+		top: 0px;
+		bottom: 0px;
+	}
+}
