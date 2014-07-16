@@ -14,7 +14,7 @@ $(document).ready(function(){
 		id : apiref.attr('pageid'),
 	}, { updateurl: apiref.attr('href-update'), createurl: apiref.attr('href-create') });
 	// Create page view for content
-	var scontent_pview = new Content.Views.ContentPageView({
+	var scontent_pview = new GuruLabs.Views.FormView({
 		model : scontent_model,
 		el : docbody,
 	});

@@ -24,8 +24,9 @@ import guru.widgets as guru_widgets
 
 # Model Imports
 from .models import SiteCategory, HtmlContentBlock
-from .forms import CategoryForm, ArticleAdminForm, ContentBlockArticleAdminForm
-from .widgets import RedactorBackboneAdminWidget, CONTENT_CSS, CONTENT_JS
+from .forms import CategoryForm, ArticleAdminForm, ContentBlockArticleAdminForm, CodeAdminForm
+from .widgets import RedactorBackboneAdminWidget, CodeEditorBackboneAdminWidget, \
+	CONTENT_CSS, CONTENT_JS, CODE_CSS, CODE_JS
 
 
 # Category Admin - Provides 
@@ -96,6 +97,23 @@ class ArticleAdmin(RestModelAdmin):
 			self.form.category_model = self.category_model
 		super(ArticleAdmin, self).__init__(*args, **kwargs)
 
+	def has_delete_permission(self, request, obj=None):
+		'''	Ensure that user has permissions for deleting content
+		'''
+		# Ensure that protected content cannot be deleted from Django admin
+		if getattr(obj, 'protected', False): return False
+		return super(ArticleAdmin, self).has_delete_permission(request, obj)
+
+	def has_change_permission(self, request, obj=None):
+		'''	Ensure that the user has permissions for modifying content
+		'''
+		# Ensure that only admin users can modify protected content from Django admin
+		if getattr(obj, 'protected', None):
+			if getattr(request.user, 'is_superuser', False): return True
+			return False
+
+		return super(ArticleAdmin, self).has_change_permission(request, obj)
+
 
 class ContentBlockArticleAdmin(ArticleAdmin):
 	'''	Article admin structure appropriate for use with content block article models
@@ -111,7 +129,6 @@ class ContentBlockArticleAdmin(ArticleAdmin):
 		if not issubclass(self.form, ContentBlockArticleAdminForm):
 			raise ConfigurationError('The validation form for the content block admin should '
 				+ 'be a child class of ContentBlockArticleAdminForm')
-
 
 
 # Content Admin Inline Models
@@ -142,4 +159,23 @@ class HtmlContentBlockAdminInline(ContentBlockAdminInline):
 	}
 
 	template = 'admin/content/includes/html.content.change.html'
-	
+
+
+# Code Editor Admin
+
+class CodeAdmin(ArticleAdmin):
+	'''	Content admin structure structure which can be used with simple text models
+	'''
+
+	form = CodeAdminForm
+
+	list_display = ('title', 'url_stub')
+
+	formfield_overrides = {
+		models.TextField : { 'widget' : CodeEditorBackboneAdminWidget, },
+	}
+
+	change_form_template = 'admin/content/code.change.html'
+
+	def __init__(self, *args, **kwargs):
+		RestModelAdmin.__init__(self, *args, **kwargs)

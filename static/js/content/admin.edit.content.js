@@ -1,13 +1,3 @@
-// var initContentEditor = function(page, block, blockview, content_type) {
-//	content_type || (content_type = 'html');
-//	page.addContent(block);
-//	blockview.on('notification:user', userNotification);
-//	blockview.on('notification:prompt', userPrompt);
-//	block.setContentType(content_type);
-//	blockview.updateOrder();
-// }
-
-// Helper methods
 $(document).ready(function(){
 
 	// Setup notifications
@@ -28,7 +18,7 @@ $(document).ready(function(){
 	}, { updateurl: apiref.attr('href-update'), createurl: apiref.attr('href-create') });
 
 	// Create page view for the content
-	var content_pview = new Content.Views.ContentPageView({
+	var content_pview = new GuruLabs.Views.FormView({
 		model : pcontent_model,
 		el : docbody,
 	});

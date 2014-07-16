@@ -13,7 +13,7 @@ import guru.widgets as guru_widgets
 import guru.forms as guru_forms
 # from guru.widgets import AutocompleteSearch
 
-from .widgets import CONTENT_CSS, CONTENT_JS
+from .widgets import CONTENT_CSS, CONTENT_JS, CODE_CSS, CODE_JS
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +30,7 @@ class CategoryForm(forms.ModelForm):
 	site = forms.ModelMultipleChoiceField(queryset = Site.objects.all(),
 		widget = forms.CheckboxSelectMultiple())
 	url_stub = forms.CharField(label="Category URL", widget=forms.TextInput(
-		{'placeholder' : 'Category URL Stub'}))
+		{'placeholder' : 'Category shortcode'}))
 
 
 class ArticleForm(guru_forms.BackboneModelForm):
@@ -50,9 +50,6 @@ class ArticleForm(guru_forms.BackboneModelForm):
 		widgets = {
 			'published' : guru_widgets.BackboneGuruSwitch,
 		}
-
-	title = forms.CharField(widget=forms.TextInput(
-		attrs={'placeholder':'Page Title', 'class' : 'page-title'}))
 
 
 class ContentBlockArticleForm(ArticleForm):
@@ -220,6 +217,11 @@ class ArticleAdminForm(ArticleForm):
 	title = forms.CharField(widget=forms.TextInput(
 		attrs={'placeholder':'Page Title', 'class' : 'page-title'}))
 
+	class Meta:
+		widgets = {
+			'published' : guru_widgets.BackboneGuruAdminSwitch,
+		}
+
 	def category_model_inheritance_error(self):
 		raise ConfigurationError(
 			'The category model should be a child of content.models.SiteCategory', http_code=500)
@@ -261,3 +263,27 @@ class ContentBlockArticleAdminForm(ContentBlockArticleForm, ArticleAdminForm):
 		models that have been provided in the content models property.
 	'''
 	pass
+
+
+class CodeAdminForm(ArticleAdminForm):
+	
+	class Media:
+		css = CODE_CSS
+		js = CODE_JS
+
+	title = forms.CharField(widget=forms.TextInput(
+		attrs={'placeholder' : 'Code Description', 'class' : 'page-title'}))
+	url_stub = forms.CharField(label='Shortcode', widget=forms.TextInput(
+		attrs={'placeholder' : 'Shortcode'} ))
+
+	def __init__(self, *args, **kwargs):
+		if not hasattr(self._meta.model, 'code_language'):
+			raise ConfigurationError('Please specify the programming or markup  '
+				+ 'language that the code is written in.')
+		super(CodeAdminForm, self).__init__(*args, **kwargs)
+
+	@property
+	def code_language(self):
+		'''	The programming or markup language that the code is written
+		'''
+		return getattr(self._meta.model, 'code_language')

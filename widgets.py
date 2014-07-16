@@ -1,27 +1,26 @@
 from django.conf import settings
 from django import forms
 
+from django.forms.util import flatatt
+from django.utils.encoding import force_text, python_2_unicode_compatible
+from django.utils.html import conditional_escape, format_html
+
 from guru.widgets import class_options_string, append2class, AutocompleteSearch
 import guru.widgets as guru_widgets
 
-REDACTOR_COREJS = (
-	settings.STATIC_URL + 'js/jquery/jquery-min.js',
-	settings.STATIC_URL + 'js/jquery/underscore-min.js',
-	settings.STATIC_URL + 'js/jquery/backbone-min.js',
-	settings.STATIC_URL + 'js/jquery/jquery.cookie.js',
-	settings.STATIC_URL + 'js/jquery/guru.ajax-init.js',
-	settings.STATIC_URL + 'js/redactor/redactor.js',
+CONTENT_ADMINCSS = (
+	settings.STATIC_URL + 'css/content.admin.css',
 )
-REDACTOR_CORECSS = (
-	settings.STATIC_URL + 'js/redactor/redactor.css',
-	settings.STATIC_URL + 'js/redactor/redactor.extra.css',
-	settings.STATIC_URL + 'js/mlightbox/css/mlightbox.css',
-	settings.STATIC_URL + 'js/mlightbox/css/mlightbox.animate.css',
-)
-REDACTOR_ADMINCSS = (
-	settings.STATIC_URL + 'js/redactor/redactor.admin.css',
-	settings.STATIC_URL + 'js/mlightbox/css/admin.lightbox.css',
-)
+
+REDACTOR_COREJS = ( settings.STATIC_URL + 'js/redactor/redactor.js', )
+# REDACTOR_CORECSS = (
+#	settings.STATIC_URL + 'js/redactor/redactor.css',
+#	settings.STATIC_URL + 'js/redactor/redactor.extra.css',
+# )
+
+# REDACTOR_ADMINCSS = (
+#	settings.STATIC_URL + 'js/redactor/redactor.admin.css',
+# )
 
 REDACTOR_BACKBONEJS = (
 	settings.STATIC_URL + 'js/content/content.editor.js',
@@ -34,12 +33,17 @@ JQUERY_DND = (
 	settings.STATIC_URL + 'js/jquery/jquery.dnd.scroll.js',
 )
 
+ACE_COREJS = ( settings.STATIC_URL + 'js/ace/ace.js', )
+CODE_BACKBONEJS = (
+	settings.STATIC_URL + 'js/content/code.editor.js',
+)
 
-# Content Form Static Assets
+
+
+# HTML Editor - Static Assets
 
 CONTENT_CSS = {
-	'all' : guru_widgets.MLIGHTBOX_CSS + guru_widgets.MLIGHTBOX_CSS_ADMIN
-		+ guru_widgets.ADMIN_BASE_CSS,
+	'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS,
 }
 
 CONTENT_JS = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + JQUERY_DND \
@@ -47,17 +51,31 @@ CONTENT_JS = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + JQUERY_DND \
 	+ guru_widgets.BASE_BACKBONE_JS + guru_widgets.BASE_BACKBONE_JS_ADMIN \
 	+ guru_widgets.AUTOCOMPLETE_BACKBONE_JS + guru_widgets.ADMIN_BASE_FUNCTIONS
 
+
+# Code Editor - Static Assets
+
+CODE_CSS = {
+	'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS,
+}
+
+CODE_JS = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + JQUERY_DND \
+	+ guru_widgets.MLIGHTBOX_JS + guru_widgets.NOTY_JS \
+	+ guru_widgets.BASE_BACKBONE_JS + guru_widgets.BASE_BACKBONE_JS_ADMIN \
+	+ guru_widgets.AUTOCOMPLETE_BACKBONE_JS + guru_widgets.ADMIN_BASE_FUNCTIONS \
 	
+
+# Redactor Editing Widgets
+
 class RedactorCoreWidget(forms.Textarea):
 
 	classtag = 'redactor-edit'
 
 	class Media :
 
-		js = REDACTOR_COREJS
-		css = {
-			'all' : REDACTOR_CORECSS,
-		}
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + REDACTOR_COREJS
+		# css = {
+		#	'all' : REDACTOR_CORECSS + guru_widgets.MLIGHTBOX_CSS,
+		# }
 
 	def __init__(self, *args, **kwargs):
 
@@ -76,12 +94,14 @@ class RedactorCoreWidget(forms.Textarea):
 		super(forms.Textarea, self).__init__(*args, **kwargs)
 
 
+
 class RedactorWidget(RedactorCoreWidget):
 	''' Provides a Redactor HTML editing widget that is appropriate to use in HTML forms
 	'''
 
 	class Media:
-		js = REDACTOR_COREJS + REDACTOR_BASICINIT
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
+			+ REDACTOR_COREJS + REDACTOR_BASICINIT
 
 
 class RedactorAdminWidget(RedactorCoreWidget):
@@ -91,7 +111,9 @@ class RedactorAdminWidget(RedactorCoreWidget):
 
 	class Media:
 		css = {
-			'all' : REDACTOR_CORECSS + REDACTOR_ADMINCSS,
+			# 'all' : REDACTOR_CORECSS + guru_widgets.MLIGHTBOX_CSS \
+			#	+ REDACTOR_ADMINCSS + guru_widgets.MLIGHTBOX_CSS_ADMIN,
+			'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS
 		}
 
 
@@ -101,7 +123,8 @@ class RedactorBackboneWidget(RedactorCoreWidget):
 	'''
 
 	class Media:
-		js = REDACTOR_COREJS + REDACTOR_BACKBONEJS
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
+			+ REDACTOR_COREJS + REDACTOR_BACKBONEJS
 
 
 class RedactorBackboneAdminWidget(RedactorBackboneWidget):
@@ -111,5 +134,55 @@ class RedactorBackboneAdminWidget(RedactorBackboneWidget):
 
 	class Media:
 			css = {
-				'all' : REDACTOR_CORECSS + REDACTOR_ADMINCSS,
+				# 'all' : REDACTOR_CORECSS  + guru_widgets.MLIGHTBOX_CSS \
+				#	+ REDACTOR_ADMINCSS + guru_widgets.MLIGHTBOX_CSS_ADMIN,
+				'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS
 			}
+
+
+# Code Editing Widgets
+
+class CodeEditorCoreWidget(forms.Textarea):
+
+	element = 'div'
+	classtag = 'code-edit'
+
+	class Media:
+
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + ACE_COREJS
+
+	def __init__(self, *args, **kwargs):
+
+		# Add redactor-edit to the class list
+		if kwargs.get('attrs'):
+			if kwargs.get('attrs').get('class'):
+				pclass = kwargs.get('attrs').get('class')
+			else: pclass = ''
+			classlist = ' '.join((pclass, self.classtag))
+		else:
+			kwargs['attrs'] = {}
+			classlist = self.classtag
+		kwargs['attrs']['class'] = classlist
+
+		# Initialize the widget
+		super(forms.Textarea, self).__init__(*args, **kwargs)
+
+	def render(self, name, value, attrs=None):
+		if value is None: value = ''
+		final_attrs = self.build_attrs(attrs, name=name)
+		return format_html('<%s{0}>{1}</%s>' % (self.element, self.element),
+			flatatt(final_attrs), force_text(value))
+
+
+class CodeEditorBackboneWidget(CodeEditorCoreWidget):
+
+	class Media: 
+
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
+			+ ACE_COREJS + CODE_BACKBONEJS
+		css = {
+			'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS,
+		}
+
+
+class CodeEditorBackboneAdminWidget(CodeEditorBackboneWidget): pass

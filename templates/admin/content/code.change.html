@@ -1,0 +1,48 @@
+{% extends "admin/change_form.html" %}
+{% block coltype %}colMS{% endblock %}
+
+
+{% block field_sets %}
+
+{% block content_fields %}
+<!-- Content Title -->
+{{ adminform.form.title }}
+<hr class="separator" />
+<!-- Content -->
+<div class="code-edit-container">{{ adminform.form.content }}</div>
+{% endblock %}
+
+{% endblock %}
+
+
+<!-- Sidebar -->
+{% block sidebar %}
+<div id="content-related">
+<h3>Meta</h3>
+<hr/>
+<h5>{{ adminform.form.url_stub.label }}</h5>
+{{ adminform.form.url_stub }}
+<hr/>
+</div>
+{% endblock %}
+
+
+<!-- Footer and Scripts -->
+{% block footer %}
+{% include 'admin/base/includes/admin.errors.js.templates.html' %}
+<api {% if adminform.form.instance.pk %}
+	modelid="{{ adminform.form.instance.pk }}"
+	href-update="{{ adminform.form.instance.url_admin_apiupdate }}"
+{% else %}
+	href-create="{{ adminform.form.url_admin_createarticle }}"
+{% endif %}
+	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage }}"
+	code-language="{{ adminform.form.code_language }}" />
+{% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.code.js"></script>{% endblock %}
+{% endblock %}
+
+
+<!-- Buttons and Controls -->
+{% block submit_buttons_bottom %}
+<div class="fixed-submit-bottom">{{ block.super }}</div>
+{% endblock %}

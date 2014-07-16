@@ -3,11 +3,13 @@
 
 {% block field_sets %}
 
+<!-- Content Title -->
 {% block content_fields %}
 {{ adminform.form.title }}
 <hr class="separator" />
 {% endblock %}
 
+<!-- Content Model Tools -->
 {% block content_redactor_tools %}
 <hr class="separator" />
 <ul class="redactor_toolbar">
@@ -19,6 +21,8 @@
 
 {% endblock %}
 
+
+<!-- Sidebar -->
 {% block sidebar %}
 <div id="content-related">
 <section class="article-summary">
@@ -27,19 +31,20 @@
 {{ adminform.form.published }}
 <hr class="separator" />
 {% if adminform.form.summary %}
-<h5>Article Summary</h5>
+<h5>{{ adminform.form.summary.label }}</h5>
 {{ adminform.form.summary }}
 {% endif %}
-<h5>Permalink</h5>
+<h5>{{ adminform.form.url_stub.label }}</h5>
 {{ adminform.form.url_stub }}
 <hr class="separator" />
 <h5>Categories</h5>
 {{ adminform.form.category }}
 <hr class="separator" />
 </div>
-</section>
 {% endblock %}
 
+
+<!-- Footer and Scripts -->
 {% block footer %}
 {% include 'admin/base/includes/admin.autocomplete.search.js.templates.html' %}
 {% include 'admin/base/includes/admin.errors.js.templates.html' %}
@@ -56,6 +61,8 @@
 {% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.content.js"></script>{% endblock %}
 {% endblock %}
 
+
+<!-- Buttons and Controls -->
 {% block submit_buttons_bottom %}
 <div class="fixed-submit-bottom">{{ block.super }}</div>
 {% endblock %}

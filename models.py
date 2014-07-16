@@ -100,7 +100,7 @@ class ContentType(GuruModel):
 	'''
 
 	title = models.CharField('Title', max_length=512)
-	url_stub = models.CharField('Permalink', 
+	url_stub = models.CharField('Shortcode', 
 		max_length=128, null=True, blank=True)
 	created = models.DateTimeField('Date Created',
 		auto_now_add=True, null=True, blank=True, editable=False)
@@ -133,6 +133,11 @@ class ContentType(GuruModel):
 class SimpleTextContent(ContentType):
 	'''	Content model which can be used for text based content. This includes
 		text based markup (such as markdown, textile, or LaTeX)
+
+		@property code_langage (string, optional):
+			When the SimpleTextContent model is used for programming or markup
+			languages, this field should be used to specify which language the 
+			code is written in (i.e., 'html', 'javascript', 'python').
 	'''
 
 	content = models.TextField('Content', null=True, blank=True)
@@ -163,7 +168,7 @@ class SitePage(MPTTModel, ContentType):
 
 		@property content_models (dictionary of content models indexed to content type):
 			A dictionary of content models to be used in the page indexed to the content type.
-			Exampel:
+			Example:
 
 				content_models = { 'html' : HtmlContentBlock, 'image' : ImageContentBlock }
 	'''

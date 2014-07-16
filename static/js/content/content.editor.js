@@ -1,12 +1,8 @@
 // Guru Labs - Content Editor
 // Copyright 2013 - Rob Oakes <roakes@gurulabs.com>
 // All Rights Reserved
-// Requirements - Underscore.js, jQuery, Backbone.js, GuruLabs Base
-var Content = Content || {
-	Models: {},
-	Collections: {},
-	Views: {},
-};
+// Requirements - Underscore.js, jQuery, Backbone.js, Redactor, GuruLabs Base
+var Content = Content || _.clone(GuruLabs.namespace_structure);
 
 
 
@@ -15,14 +11,9 @@ var Content = Content || {
 Content.Models.PageContentModel = GuruLabs.Models.BaseModel.extend({
 	// Base model for Guru Labs CMS models
 
-	createurl: undefined,
-	updateurl: undefined,
-
 	initialize: function(attributes, options) {
 		options = options || {};
 		GuruLabs.Models.BaseModel.prototype.initialize.apply(this, [attributes, options]);
-		this.createurl = options.createurl;
-		this.updateurl = options.updateurl;
 	},
 });
 
@@ -35,10 +26,7 @@ Content.Models.SimpleContentPage = Content.Models.PageContentModel.extend({
 		parent : null,
 		url_stub : '',
 	},
-	url: function() {
-		if (this.isNew()) return(this.createurl);
-		return this.updateurl;
-	},
+	
 });
 
 
@@ -96,7 +84,6 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 	},
 	toJSON: function(options) {
 		options = options || {};
-		console.log('Saving Content Block: ' + this.ctype);
 		var mjson = Content.Models.PageContentModel.prototype.toJSON.apply(this, [options,]);
 		if (!_.has(mjson, 'ctype')) mjson['ctype'] = this.ctype
 		return mjson;
@@ -107,29 +94,40 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 
 
 
-// Content Page Managers
-
-Content.Views.ContentPageView = GuruLabs.Views.FormView.extend({
-	// Content model view appropriate for simple HTML content. Provides methods for 
-	// loading model data by scraping a page or form. Model data is loaded by parsing
-	// the model keys and looking for an element with a matching name.
-
-});
-
-
-
 // HTML Content - Edit
 
 Content.Views.RedactorEditor = GuruLabs.Views.BaseModelView.extend({
-	// Redactor HTML editing view suitable for simple HTML page content models.
-	// For models that make use of multiple content blocks, use the Redactor editor class.
+	// 	Redactor HTML editing view suitable for simple HTML page content models.
+	// 	For models that make use of multiple content blocks, use the Redactor editor class.
 
-	// @property editor_classname (default="redactor-edit"): The classname used to 
-	//	identify the editor text-area.
+	// 	@option init_editor (default=true): Create the editor at the same time that the
+	//		view is initialized
+
+	//	@option fieldname (default="content"): Model fieldname to be used for editor content
+	// 	@property editor_classname (default="redactor-edit"): The classname used to 
+	//		identify the editor text-area.
+
+	//	@option minimaleditor (default=false): Launch the editor without a top-toolbar.
+	//		Formatting toolbar appears when text is highlighted.
+	//	@option minimaleditor_buttons (default=['bold', 'italic', 'unorderedlist']):
+	//		List of buttons which should be available to the editor when launced in minimal mode
+	//	@option toolbar (default=true): Preference which controls whether the toolbar is displayed
+	//	@option tidyhtml (default=false): Preference which controls whether any sort of HTML
+	//		preprocessing happens to the editor content.
+
+	// Initialization options
+	init_editor: true,
 
  	// View properties
  	fieldname: 'content',			// Model field name
  	autosave_timerid: undefined,	
+
+ 	minimaleditor: false,		// Launch the editor without a visible top toolbar
+ 	minimaleditor_buttons: [	// Buttons available to the editor when launched in minimal mode
+ 			'bold', 'italic', 'unorderedlist',
+ 		],
+ 	tidyhtml: false,
+ 	toolbar: true,
 
  	// Content changed
  	content_changed: false,
@@ -144,43 +142,56 @@ Content.Views.RedactorEditor = GuruLabs.Views.BaseModelView.extend({
 
  		// View options
  		_.defaults(options, _.extend({}, {
+ 			init_editor: this.init_editor,
  			fieldname: this.fieldname,
  			editor_classname: this.editor_classname,
+ 			minimaleditor: this.minimaleditor,
+ 			minimaleditor_buttons: this.minimaleditor_buttons,
+ 			toolbar: this.toolbar,
  		}));
  		var seditor = this;
+ 		this.init_editor = options.init_editor;
  		this.fieldname = options.fieldname;
  		this.editor_classname = options.editor_classname;
+ 		this.minimaleditor = options.minimaleditor;
+ 		this.minimaleditor_buttons = options.minimaleditor_buttons;
+ 		this.toolbar = options.toolbar;
  		
  		// Initialize editor and events
- 		this.initRedactor(this.$el);
+ 		if (this.init_editor) this.initView();
  		this.listenTo(this, 'content:save', function(){
  			seditor.saveContent(this.$el);
  		});
  		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
  	},
 
- 	initRedactor: function(celement) {
- 		// Initialize redactor
- 		// @input celement (jQuery Element): The element used to initialize the editor.
- 		//	This may be the text-area which contains the HTML data or a container element
- 		//	which contains the text-area. In both cases, the text-area element must contain
- 		//	the editor classname specified in the view options.
+ 	initView: function() {
+ 		// Initialize view and UI references
+ 		if (this.$el.hasClass(this.editor_classname)) this.$editor = this.$el;
+ 		else this.$editor = this.$('.'+this.editor_classname);
+ 		if (this.$editor.length > 0) this.initRedactor();
+ 		else throw new Error('initView: Please provide a valid editor classname');
+ 	},
+
+ 	initRedactor: function() {
+ 		// 	Initialize redactor editor
+ 		
+ 		// 	@input celement (jQuery Element): The element used to initialize the editor.
+ 		//		This may be the text-area which contains the HTML data or a container element
+ 		//		which contains the text-area. In both cases, the text-area element must contain
+ 		//		the editor classname specified in the view options.
  		var reditor = this;
- 		if (celement.hasClass(this.editor_classname)) this.$editor = celement;
- 		else this.$editor = celement.find('.'+this.editor_classname);
- 		if (this.$editor.length > 0) {
- 			this.$editor.redactor({
-	 			tidyHtml: false,
-	 			changeCallback: function(html) { 
-	 				reditor.saveContent(html);
-	 				reditor.trigger('content:changed', true);
-	 			}
-	 		});
-	 		// Add element data to the model
-	 		this.model.attributes[this.fieldname] = this.$editor.redactor('get');
- 		} else {
- 			throw new Error('Please provide a valid base element for use with the editor');
- 		}
+		this.$editor.redactor({
+ 			tidyHtml: this.tidyhtml,
+ 			changeCallback: function(html) { 
+ 				reditor.saveContent(html);
+ 				reditor.trigger('content:changed', true);
+ 			},
+ 			air: this.minimaleditor,
+ 			toolbar: this.toolbar,
+ 		});
+ 		// Add element data to the model
+ 		this.model.attributes[this.fieldname] = this.$editor.redactor('get');
  	},
 
  	addEditorButton: function(bname, btitle, baction, pos) {
@@ -481,7 +492,6 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 		// Process data sent from the server: retrieve new model ID tags
 		sresponse = sresponse || {};
 		var contentmanager = this;
-		console.log('Response from the server: ' + JSON.stringify(sresponse));
 		if (_.has(sresponse, 'contentblock_id')) {
 			_.each(sresponse.contentblock_id, function(cid, cindex){
 				var cmodel = contentmanager.collection.at(cindex-1)
@@ -497,6 +507,7 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 
 Content.Collections.PageContentCollection = GuruLabs.Collections.BaseModelCollection.extend({
  	model: Content.Models.PageContentBlock,
+ 	
  	minOrder: function() {
  		return this.min(function(model){ return Number(model.get('order')) }).get('order');
  	},
@@ -507,4 +518,5 @@ Content.Collections.PageContentCollection = GuruLabs.Collections.BaseModelCollec
  		}
  		return 0
  	},
+
 });
