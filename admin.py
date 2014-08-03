@@ -138,17 +138,6 @@ class ContentBlockAdminInline(admin.StackedInline):
 	max_num = 0
 	ordering = ('order',)
 
-	@classonlymethod
-	def blockmodel(cls, blockmodel):
-		'''	Return a modified class with the specified ContentBlock model returned as the
-			inline model instance.
-
-			@input blockmodel (ContentBlock model child): ContentBlock model to include as
-				the model property of the modified class
-		'''
-		cls.model = blockmodel
-		return cls
-
 
 class HtmlContentBlockAdminInline(ContentBlockAdminInline):
 	'''	Inline admin structure which can be used with HTML content blocks
