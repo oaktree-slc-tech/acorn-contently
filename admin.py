@@ -17,7 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.defaults import permission_denied, page_not_found, server_error
 
 from guru.admin import SearchModelAdmin, RestModelAdmin
-from guru.admin import parse_request, update_data, operation_results
+from guru.admin import parse_request, operation_results
 from guru.errors import OperationError, ConfigurationError
 
 import guru.widgets as guru_widgets
