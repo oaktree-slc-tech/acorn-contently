@@ -30,6 +30,7 @@ $(document).ready(function(){
 		el: docbody,
 		apiref: apiref,
 		autocomplete_fieldnames: (apiref.attr('autocomplete-fields') || '').split(' '),
+		form_loaddata: true,
 		template_searchitem: template_categorysearchitem,
 	});
 	GuruLabsAdmin.viewNotifications(content_autocompletemanager);
