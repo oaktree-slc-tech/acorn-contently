@@ -29,7 +29,7 @@ $(document).ready(function(){
 		model: pcontent_model,
 		el: docbody,
 		apiref: apiref,
-		autocomplete_fieldnames: (apiref.attr('autocomplete-fields') || '').split(' '),
+		autocomplete_fieldnames: _.filter((apiref.attr('autocomplete-fields') || '').split(' '), ''),
 		form_loaddata: true,
 		template_searchitem: template_categorysearchitem,
 	});
@@ -39,7 +39,7 @@ $(document).ready(function(){
 	var content_toggleswitch_manager = new GuruLabs.Views.ToggleSwitchManager({
 		el: docbody,
 		model: pcontent_model,
-		toggleswitch_fieldnames: (apiref.attr('toggleswitch-fields') || '').split(' '),
+		toggleswitch_fieldnames: _.filter((apiref.attr('toggleswitch-fields') || '').split(' '), ''),
 	});
 
 	// Content editor/manager

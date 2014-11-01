@@ -30,7 +30,7 @@ REDACTOR_BASICINIT = (
 )
 
 JQUERY_DND = (
-	settings.STATIC_URL + 'js/jquery/jquery.dnd.scroll.js',
+	settings.STATIC_URL + 'js/base/jquery.dnd.scroll.js',
 )
 
 ACE_COREJS = ( settings.STATIC_URL + 'js/ace/ace.js', )
