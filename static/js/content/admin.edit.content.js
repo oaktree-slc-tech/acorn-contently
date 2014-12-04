@@ -21,6 +21,7 @@ $(document).ready(function(){
 	var content_pview = new GuruLabs.Views.FormView({
 		model : pcontent_model,
 		el : docbody,
+		form_fieldnames: GuruLabs.modelFieldnames(pcontent_model),
 	});
 	GuruLabsAdmin.viewNotifications(content_pview);
 

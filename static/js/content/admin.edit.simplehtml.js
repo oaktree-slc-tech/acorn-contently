@@ -17,6 +17,7 @@ $(document).ready(function(){
 	var scontent_pview = new GuruLabs.Views.FormView({
 		model : scontent_model,
 		el : docbody,
+		form_fieldnames: GuruLabs.modelFieldnames(scontent_model),
 	});
 	GuruLabsAdmin.viewNotifications(scontent_pview);
 	
