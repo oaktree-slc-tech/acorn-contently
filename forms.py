@@ -321,6 +321,4 @@ class CodeAdminForm(ArticleAdminForm):
 
 	@property
 	def code_editor_fields(self):
-		for codefield in guru_forms.widget_fieldnames(
-			self.fields, content_widgets.CodeEditorCoreWidget).split(' '):
-			yield self[codefield]
+		for codefield in self.code_editor_fieldnames.split(' '): yield self[codefield]
