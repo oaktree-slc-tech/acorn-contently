@@ -119,6 +119,9 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 
 	init_editor: true,
 
+	form_loaddata: true,	// Load data from editor after initialization
+	form_trackchanges: true,	// Track changes to underlying HTML widget
+
 	editor: undefined,		// Internal reference to ACE editor object
 	$editor: undefined,		// Internal jQuery reference to editor element
 	session: undefined,		// Internal reference to editor session
@@ -141,17 +144,24 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 			fieldname: this.fieldname,
 			editor_classname: this.editor_classname,
 			maxlines: this.maxlines,
+			form_trackchanges: this.form_trackchanges,
+			form_loaddata: this.form_loaddata,
 		});
 		this.init_editor = options.init_editor;
+		this.form_trackchanges = options.form_trackchanges;
+		this.form_loaddata = options.form_loaddata;
 		this.fieldname = options.fieldname;
 		this.model_fieldname = options.model_fieldname || options.fieldname;
 		this.editor_classname = options.editor_classname;
 		this.maxlines = options.maxlines;
 		this.mode = options.mode;
 
+		// Editor signals
+		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
+		this.listenTo(this.model, 'save:prep', this.updateModelProperty.bind(this));
+
 		// Initialize editor and events
 		if (this.init_editor) this.initView();
-		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
 	},
 
 	initView: function() {
@@ -192,10 +202,6 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 
 		// Add editor content to model
 		if (this.form_loaddata) this.loadFormData();
-		this.listenTo(this.model, 'save:prep', function(){
-			ceditor_view.model.set(
-				ceditor_view.model_fieldname, ceditor_view.document.getAllLines().join('\n'));
-		});
 		
 		// Initialize editor events
 		this.document.on('change', function(event) { ceditor_view.model.trigger('change'); })
@@ -205,6 +211,12 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 		// Load data from the view to the model
 		if (_.isUndefined(this.model_fieldname)) throw new Error('Model fieldname for the view is not defined');
 		this.model.attributes[this.model_fieldname] = this.document.getAllLines().join('\n');
+	},
+
+	updateModelProperty: function() {
+		if (this.form_trackchanges) {
+			this.model.set(this.model_fieldname, this.document.getAllLines().join('\n'));
+		}
 	}
 
 });
