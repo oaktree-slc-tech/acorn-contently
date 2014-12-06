@@ -11,9 +11,10 @@ from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from guru.errors import OperationError, ConfigurationError
 import guru.widgets as guru_widgets
 import guru.forms as guru_forms
-from guru.db import model_fieldnames
+from guru.db import model_fields
 
 from .db import MarkupField
+from . import widgets as content_widgets
 from .widgets import CONTENT_CSS, CONTENT_JS, CODE_CSS, CODE_JS
 
 logger = logging.getLogger(__name__)
@@ -44,8 +45,8 @@ class ArticleForm(guru_forms.BackboneModelForm):
 	category_model = None
 
 	class Media:
-		css = CONTENT_CSS
-		js = CONTENT_JS
+		css = content_widgets.CONTENT_CSS
+		js = content_widgets.CONTENT_JS
 
 	class Meta:
 		widgets = {
@@ -269,8 +270,8 @@ class ContentBlockArticleAdminForm(ContentBlockArticleForm, ArticleAdminForm):
 class CodeAdminForm(ArticleAdminForm):
 	
 	class Media:
-		css = CODE_CSS
-		js = CODE_JS
+		css = content_widgets.CODE_CSS
+		js = content_widgets.CODE_JS
 
 	title = forms.CharField(widget=forms.TextInput(
 		attrs={'placeholder' : 'Code Description', 'class' : 'page-title'}))
@@ -283,7 +284,7 @@ class CodeAdminForm(ArticleAdminForm):
 			self._code_language = getattr(self._meta.model, 'code_language')
 		else:
 			# Retrieve the programming language from the model fields
-			markup_fields = model_fieldnames(self._meta.model._meta.fields, MarkupField)
+			markup_fields = model_fields(self._meta.model._meta.fields, MarkupField)
 			if markup_fields:
 				self._code_language = dict((field.attname, field.markup_type) for field in markup_fields)
 
@@ -294,12 +295,32 @@ class CodeAdminForm(ArticleAdminForm):
 				+ 'language that the code is written in.')
 		super(CodeAdminForm, self).__init__(*args, **kwargs)
 
+		# Add language property to the widget
+		if isinstance(self._code_language, dict):
+			for fieldname, code_language in six.iteritems(self._code_language):
+				codefield = self.fields.get(fieldname)
+				if hasattr(codefield, 'widget'):
+					setattr(codefield.widget, 'code_language', code_language)
+	
 	@property
 	def code_language(self):
-		'''	The programming or markup language that the code is written in
+		'''	Programming or markup language that code data associated with the form is written in
+			@returns (str). String containing the type of code. If there are multiple fields,
+				the string will be a key=val pair list separated by spaces.
 		'''
 		if isinstance(self._code_language, six.string_types):
 			return self._code_language
 		elif isinstance(self._code_language, dict):
 			return ' '.join('%s=%s' % (fieldname, language) 
 				for fieldname, language in six.iteritems(self._code_language))
+
+	@property
+	def code_editor_fieldnames(self):
+		return guru_forms.widget_fieldnames(self.fields, content_widgets.CodeEditorCoreWidget,
+			prefix=(self.prefix if self.prefix else ''))
+
+	@property
+	def code_editor_fields(self):
+		for codefield in guru_forms.widget_fieldnames(
+			self.fields, content_widgets.CodeEditorCoreWidget).split(' '):
+			yield self[codefield]

@@ -37,6 +37,55 @@ Content.Models.SourceCodeModel = GuruLabs.Models.BaseModel.extend({
 });
 
 
+// Code Editor Manager
+Content.Views.CodeEditorManager = GuruLabs.Views.BaseView.extend({
+	// CodeEditorManager: Used to initialize code editor views
+
+	//	@option init_code_fields (bool, default=true): Controls whether initView should
+	//		be called as part of the view initialization
+	//	@option form_loaddata (bool, default=true): Controls whether data should be added to the 
+	//		model from the view as part of initialization. When true, the toggle switch value will
+	//		be added to the model attributes as part of initialization. (Passed to child views.)
+	//	@option form_trackchanges (bool, default=true): Controls whether the view should track
+	//		changes to the underlying HTML widget. When true, when the onchange event of child views
+	//		fires, the model attribute will be updated. (Passed to child views.)
+
+	//	@signal 'code:editor:view:init' fieldname (str), code editor view (Content.Views.CodeEditor):
+	//		Triggered when a code editor view is initialized.
+
+	init_code_fields: true,
+	form_loaddata: true,
+	form_trackchanges: true,
+
+	code_fieldnames: [],
+
+	initialize: function(options) {
+		options = options || {};
+		var mview = this;
+
+		// View options
+		_.defaults(options, _.extend({},
+			_.pick(this, 'init_code_fields', 'form_loaddata', 'form_trackchanges', 'code_fieldnames')));
+		this.init_code_fields = options.init_code_fields;
+		this.form_loaddata = options.form_loaddata;
+		this.form_trackchanges = options.form_trackchanges;
+		this.code_fieldnames = options.code_fieldnames;
+	},
+
+	initView: function() {
+		// Initialize UI references and code editor fields
+		_.each(this.code_fieldnames, this.initCodeEditor.bind(this));
+	},
+
+	initCodeEditor: function(fieldname) {
+		var code_editor_view;
+		throw new Error('Implement code manager init logic for code editors');
+		this.trigger('code:editor:view:init', fieldname, code_editor_view);
+	}
+
+});
+
+
 
 // Code Editor
 

@@ -169,6 +169,13 @@ class CodeEditorCoreWidget(forms.Textarea):
 
 	def render(self, name, value, attrs=None):
 		if value is None: value = ''
+		if not attrs: attrs = {}
+		# Add code language to the attribute hash
+		print hasattr(self, 'code_language')
+		if hasattr(self, 'code_language'):
+			attrs['code-language'] = ' '.join(str(p) for p in 
+				(attrs.get('code-language', ''), getattr(self, 'code_language', ''))
+				if p)
 		final_attrs = self.build_attrs(attrs, name=name)
 		return format_html('<%s{0}>{1}</%s>' % (self.element, self.element),
 			flatatt(final_attrs), force_text(value))

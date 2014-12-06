@@ -168,3 +168,8 @@ class CodeAdmin(ArticleAdmin):
 
 	def __init__(self, *args, **kwargs):
 		RestModelAdmin.__init__(self, *args, **kwargs)
+
+
+class MultiFieldCodeAdmin(CodeAdmin):
+
+	change_form_template = 'admin/content/multifield.code.change.html'

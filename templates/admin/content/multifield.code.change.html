@@ -1,0 +1,26 @@
+{% extends "admin/content/code.change.html" %}
+
+{% block field_sets %}
+<!-- Content Title -->
+{{ adminform.form.title }}
+<hr class="separator" />
+<!-- Code Content -->
+<div class="code-edit-container">
+{% for field in adminform.form.code_editor_fields %}{{ field }}{% endfor %}
+</div>
+{% endblock %}
+
+{% block footer %}
+{% include 'admin/base/includes/admin.errors.js.templates.html' %}
+<api {% if adminform.form.instance.pk %}
+	modelid="{{ adminform.form.instance.pk }}"
+	href-update="{{ adminform.form.instance.url_admin_apiupdate }}"
+{% else %}
+	href-create="{{ adminform.form.url_admin_createarticle }}"
+{% endif %}
+{% if adminform.form.code_editor_fieldnames %}
+	code-fields="{{ adminform.form.code_editor_fieldnames }}"
+{% endif %}
+	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage }}" />
+{% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.code.js"></script>{% endblock %}
+{% endblock %}
