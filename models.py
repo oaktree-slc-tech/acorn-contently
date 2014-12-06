@@ -30,63 +30,6 @@ IMAGE_ENCODING_TYPES = {
 	'TIFF' : 'TIFF',
 }
 
-
-# def update_model_data(cobject, field, value):
-#	'''Update the model data with the provided value'''
-
-	# Verify that the field is in the model, update value
-#	if field in cobject.__dict__.keys():
-#		cobject.__dict__[field] = value
-#	else:
-#		raise OperationError('Unable to update model property',
-#			error_code='invalid-attribute',
-#			user_message='Unable to update the model property. '
-#				+ 'Field %s does not exist' % str(field),
-#			http_code=409)
-
-
-# def resizeImage(image_, size_):
-#	'''Resize the provided image while maintaining aspect ratio'''
-	
-	# Create PIL size object
-#	size = size_, size_
-
-	# Retrieve extension and mimetype of the file
-#	try:
-#		image_ext = os.path.splitext(image_.name)[1].lstrip('.').upper()
-#		assert image_ext in IMAGE_ENCODING_TYPES
-#		mimetype_ = mimetypes.guess_type(image_.name)
-#		if mimetype_ is not None: image_type = mimetype_[0]
-#	except: raise IOError('Image type is not supported')
-
-	# Create tempfile to perform resize
-#	try: 
-#		tmp = tempfile.NamedTemporaryFile(delete=False)
-#		for line_ in image_:
-#			tmp.write(line_)
-#		tmp.close()
-#	except: raise IOError('Unable to create temp file')
-	
-	# Generate thumbnail
-#	try:
-#		img = Image.open(tmp.name)
-#		img.thumbnail(size, Image.ANTIALIAS)
-#	except: raise IOError('Unable to resize image')
-
-	# Return resized image as a JPEG
-#	try:
-#		rstring = StringIO.StringIO()
-#		img.save(rstring, IMAGE_ENCODING_TYPES[image_ext])
-#		rfile = InMemoryUploadedFile(
-#			rstring, None, image_.name, image_type, rstring.len, None)
-#	except: raise IOError('Unable to write image to disk')
-
-	# Delete temp file
-#	try: os.remove(tmp.name)
-#	except: raise IOError('Unable to delete temp file')
-
-#	return rfile
-
 PUBLISHED_DRAFT = (
 	(True, 'Published'),
 	(False, 'Draft'),
