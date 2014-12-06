@@ -23,6 +23,10 @@
 {% if adminform.form.code_editor_fieldnames %}
 	code-fields="{{ adminform.form.code_editor_fieldnames }}"
 {% endif %}
+{% if adminform.form.toggleswitch_fieldnames %}
+	toggleswitch-fields="{{ adminform.form.toggleswitch_fieldnames }}"
+{% endif %}
 	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage }}" />
+
 {% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.code.multifield.js"></script>{% endblock %}
 {% endblock %}

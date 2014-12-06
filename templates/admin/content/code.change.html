@@ -18,11 +18,13 @@
 <!-- Sidebar -->
 {% block sidebar %}
 <div id="content-related">
+{% block sidebar_meta %}
 <h3>Meta</h3>
 <hr/>
 <h5>{{ adminform.form.url_stub.label }}</h5>
 {{ adminform.form.url_stub }}
 <hr/>
+{% endblock %}
 </div>
 {% endblock %}
 

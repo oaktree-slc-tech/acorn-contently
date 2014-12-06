@@ -29,6 +29,13 @@ $(document).ready(function(){
 	});
 	GuruLabsAdmin.viewNotifications(code_field_manager);
 
+	// Toggleswitch manager
+	var toggleswitch_manager = new GuruLabs.Views.ToggleSwitchManager({
+		el: docbody,
+		model: codemodel,
+		toggleswitch_fieldnames: _.without((apiref.attr('toggleswitch-fields') || '').split(' '), ''),
+	});
+
 	// Admin page manager
 	var code_adminpage_view = new GuruLabsAdmin.Views.AdminPageView({
 		model: codemodel,
