@@ -10,6 +10,8 @@ Content.ACE.modes = {
 	html: 'ace/mode/html',
 	javascript: 'ace/mode/javascript',
 	python: 'ace/mode/python',
+	xml: 'ace/mode/xml',
+	json: 'ace/mode/json',
 }
 
 Content.ACE.themes = {
@@ -38,7 +40,7 @@ Content.Models.SourceCodeModel = GuruLabs.Models.BaseModel.extend({
 
 
 // Code Editor Manager
-Content.Views.CodeEditorManager = GuruLabs.Views.BaseView.extend({
+Content.Views.CodeEditorFieldManager = GuruLabs.Views.BaseView.extend({
 	// CodeEditorManager: Used to initialize code editor views
 
 	//	@option init_code_fields (bool, default=true): Controls whether initView should
@@ -70,6 +72,8 @@ Content.Views.CodeEditorManager = GuruLabs.Views.BaseView.extend({
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
 		this.code_fieldnames = options.code_fieldnames;
+
+		if (this.init_code_fields) this.initView();
 	},
 
 	initView: function() {
@@ -78,8 +82,16 @@ Content.Views.CodeEditorManager = GuruLabs.Views.BaseView.extend({
 	},
 
 	initCodeEditor: function(fieldname) {
-		var code_editor_view;
-		throw new Error('Implement code manager init logic for code editors');
+		var code_editor_control = this.$('[name='+fieldname+']');
+		var code_editor_view = new Content.Views.CodeEditor({
+			model: this.model,
+			fieldname: fieldname,
+			model_fieldname: code_editor_control.attr(GuruLabs.widgets.api.attr_model_fieldname),
+			el: code_editor_control,
+			mode: code_editor_control.attr('code-language'),
+		});
+		// Forward view notifications to the code field manager
+		GuruLabs.forwardViewNotificationsToContainer(this, code_editor_view);
 		this.trigger('code:editor:view:init', fieldname, code_editor_view);
 	}
 
@@ -116,7 +128,7 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 
 	editor_classname: 'code-edit',
 
-	maxlines: undefined,
+	maxlines: Infinity,
 	mode: undefined,
 	theme: 'github',
 
@@ -128,9 +140,11 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 			init_editor: this.init_editor,
 			fieldname: this.fieldname,
 			editor_classname: this.editor_classname,
+			maxlines: this.maxlines,
 		});
 		this.init_editor = options.init_editor;
 		this.fieldname = options.fieldname;
+		this.model_fieldname = options.model_fieldname || options.fieldname;
 		this.editor_classname = options.editor_classname;
 		this.maxlines = options.maxlines;
 		this.mode = options.mode;
@@ -162,7 +176,7 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 		if (_.isUndefined(this.document)) this.document = this.session.getDocument();
 		
 		// Set editor options
-		if (!_.isUndefined(this.maxlines)) this.editor.setOption('maxLines', 40); // Max number of lines
+		this.editor.setOptions({'maxLines': this.maxlines});
 		// Editor Mode
 		if (!_.isUndefined(this.mode)) {
 			if (_.has(Content.ACE.modes, this.mode))
@@ -177,14 +191,20 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 			'initCodeEditor: Unable to set editor theme, does not exist: ' + this.theme);
 
 		// Add editor content to model
-		this.model.attributes[this.fieldname] = this.document.getAllLines().join('\n');
+		if (this.form_loaddata) this.loadFormData();
 		this.listenTo(this.model, 'save:prep', function(){
 			ceditor_view.model.set(
-				ceditor_view.fieldname, ceditor_view.document.getAllLines().join('\n'));
+				ceditor_view.model_fieldname, ceditor_view.document.getAllLines().join('\n'));
 		});
 		
 		// Initialize editor events
 		this.document.on('change', function(event) { ceditor_view.model.trigger('change'); })
 	},
+
+	loadFormData: function() {
+		// Load data from the view to the model
+		if (_.isUndefined(this.model_fieldname)) throw new Error('Model fieldname for the view is not defined');
+		this.model.attributes[this.model_fieldname] = this.document.getAllLines().join('\n');
+	}
 
 });

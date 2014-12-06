@@ -6,7 +6,9 @@
 <hr class="separator" />
 <!-- Code Content -->
 <div class="code-edit-container">
-{% for field in adminform.form.code_editor_fields %}{{ field }}{% endfor %}
+{% for field in adminform.form.code_editor_fields %}
+<h3>{{ field.label }}</h3>
+{{ field }}{% endfor %}
 </div>
 {% endblock %}
 
@@ -22,5 +24,5 @@
 	code-fields="{{ adminform.form.code_editor_fieldnames }}"
 {% endif %}
 	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage }}" />
-{% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.code.js"></script>{% endblock %}
+{% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.code.multifield.js"></script>{% endblock %}
 {% endblock %}
