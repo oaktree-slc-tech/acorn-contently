@@ -10,5 +10,5 @@ class MarkupField(models.TextField):
 		if not kwargs.get('markup_type'):
 			raise ValueError('MarkupField: Unable to initialize model, markup_type is a required '
 				+ 'input field argument.')
-		self.markup_type = kwargs.pop('markup_type')
+		self.markup_type = kwargs.pop('markup_type', None)
 		super(MarkupField, self).__init__(*args, **kwargs)

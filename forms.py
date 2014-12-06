@@ -1,4 +1,4 @@
-import copy, logging
+import copy, logging, six
 
 from django import forms
 from django.conf import settings
@@ -11,8 +11,9 @@ from django.forms.models import BaseInlineFormSet, inlineformset_factory
 from guru.errors import OperationError, ConfigurationError
 import guru.widgets as guru_widgets
 import guru.forms as guru_forms
-# from guru.widgets import AutocompleteSearch
+from guru.db import model_fieldnames
 
+from .db import MarkupField
 from .widgets import CONTENT_CSS, CONTENT_JS, CODE_CSS, CODE_JS
 
 logger = logging.getLogger(__name__)
@@ -277,13 +278,28 @@ class CodeAdminForm(ArticleAdminForm):
 		attrs={'placeholder' : 'Shortcode'} ))
 
 	def __init__(self, *args, **kwargs):
-		if not hasattr(self._meta.model, 'code_language'):
+		# Retrieve programming language from the model
+		if hasattr(self._meta.model, 'code_language'):
+			self._code_language = getattr(self._meta.model, 'code_language')
+		else:
+			# Retrieve the programming language from the model fields
+			markup_fields = model_fieldnames(self._meta.model._meta.fields, MarkupField)
+			if markup_fields:
+				self._code_language = dict((field.attname, field.markup_type) for field in markup_fields)
+
+		# Determine the programming language in the model
+		if not self._code_language:
+			# Determine if there are 
 			raise ConfigurationError('Please specify the programming or markup  '
 				+ 'language that the code is written in.')
 		super(CodeAdminForm, self).__init__(*args, **kwargs)
 
 	@property
 	def code_language(self):
-		'''	The programming or markup language that the code is written
+		'''	The programming or markup language that the code is written in
 		'''
-		return getattr(self._meta.model, 'code_language')
+		if isinstance(self._code_language, six.string_types):
+			return self._code_language
+		elif isinstance(self._code_language, dict):
+			return ' '.join('%s=%s' % (fieldname, language) 
+				for fieldname, language in six.iteritems(self._code_language))
