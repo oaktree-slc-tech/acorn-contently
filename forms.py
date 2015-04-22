@@ -157,8 +157,11 @@ class ContentBlockArticleForm(ArticleForm):
 	def save(self, *args, **kwargs):
 		'''	Save the model instance and all related content blocks. Both the parent
 			model instance and content blocks instances are saved as part of the routine,
-			regardless of whether commit=False is passed as an argument.
+			regardless of whether commit=False is passed as an argument. (Passing commit=False
+			causes an error to be thrown.)
 		'''
+		if kwargs.get('commit') == False: raise ValueError('commit=False is an invalid option')
+
 		# Save the parent model instance
 		pmodel = super(ContentBlockArticleForm, self).save(*args, **kwargs)
 		pmodel.save()

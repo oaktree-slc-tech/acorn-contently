@@ -18,8 +18,6 @@ from guru.helpers import convert2int
 from guru.errors import OperationError, ConfigurationError
 
 # Tree Traversal
-from mptt.models import MPTTModel, TreeForeignKey
-
 from PIL import Image
 
 IMAGE_ENCODING_TYPES = {
@@ -43,8 +41,7 @@ class ContentType(GuruModel):
 	'''
 
 	title = models.CharField('Title', max_length=512)
-	url_stub = models.CharField('Shortcode', 
-		max_length=128, null=True, blank=True)
+	url_stub = models.CharField('Shortcode', max_length=128)
 	created = models.DateTimeField('Date Created',
 		auto_now_add=True, null=True, blank=True, editable=False)
 	modified = models.DateTimeField('Date Modified', 
@@ -89,11 +86,10 @@ class SimpleTextContent(ContentType):
 		abstract = True
 
 
-class SimpleHtmlContent(MPTTModel, ContentType):
+class SimpleHtmlContent(ContentType):
 	''' Content model which can be used for simple HTML content
 	'''
 	content = models.TextField('Content', null=True, blank=True)
-	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
 
 	# Field types
 	datetime_fields = ('created', 'modified')
@@ -104,7 +100,7 @@ class SimpleHtmlContent(MPTTModel, ContentType):
 		unique_together = ('parent', 'url_stub')
 
 
-class SitePage(MPTTModel, ContentType):
+class SitePage(ContentType):
 	''' Content model which can link to multiple types of content including HTML, images, 
 		videos, and others. Linked content should inherit from the ContentBlock type 
 		(abstract model).
@@ -115,8 +111,6 @@ class SitePage(MPTTModel, ContentType):
 
 				content_models = { 'html' : HtmlContentBlock, 'image' : ImageContentBlock }
 	'''
-
-	parent = TreeForeignKey('self', null=True, blank=True, related_name='children')
 	
 	content_models = {}
 
