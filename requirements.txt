@@ -1,3 +1,2 @@
 # Content requirements
 Pillow
-django-mptt
