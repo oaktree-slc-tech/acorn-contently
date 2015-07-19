@@ -70,12 +70,9 @@ class RedactorCoreWidget(forms.Textarea):
 
 	classtag = 'redactor-edit'
 
-	class Media :
+	class Media:
 
 		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + REDACTOR_COREJS
-		# css = {
-		#	'all' : REDACTOR_CORECSS + guru_widgets.MLIGHTBOX_CSS,
-		# }
 
 	def __init__(self, *args, **kwargs):
 
@@ -142,14 +139,15 @@ class RedactorBackboneAdminWidget(RedactorBackboneWidget):
 
 # Code Editing Widgets
 
+
 class CodeEditorCoreWidget(forms.Textarea):
 
 	element = 'div'
 	classtag = 'code-edit'
+	template = '<%s{0}>{1}</%s>'
 
 	class Media:
-
-		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + ACE_COREJS
+		js = ACE_COREJS
 
 	def __init__(self, *args, **kwargs):
 
@@ -177,11 +175,17 @@ class CodeEditorCoreWidget(forms.Textarea):
 				(attrs.get('code-language', ''), getattr(self, 'code_language', ''))
 				if p)
 		final_attrs = self.build_attrs(attrs, name=name)
-		return format_html('<%s{0}>{1}</%s>' % (self.element, self.element),
+		return format_html(self.template % (self.element, self.element),
 			flatatt(final_attrs), force_text(value))
 
 
-class CodeEditorBackboneWidget(CodeEditorCoreWidget):
+class CodeEditorBaseWidget(CodeEditorCoreWidget):
+
+	class Media:
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + ACE_COREJS
+
+
+class CodeEditorBackboneWidget(CodeEditorBaseWidget):
 
 	class Media: 
 
