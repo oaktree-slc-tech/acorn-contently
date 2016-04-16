@@ -2,7 +2,7 @@
 // Copyright 2013 - Rob Oakes <roakes@gurulabs.com>
 // All Rights Reserved
 // Requirements - Underscore.js, jQuery, Backbone.js, GuruLabs Base, ACE
-var Content = Content || _.clone(GuruLabs.namespace_structure);
+var Content = Content || _.clone(GuruLabs.namespace_structure, { deep: true });
 Content.ACE = Content.ACE || {};
 
 // Code Editor API Codes and Options

@@ -2,7 +2,7 @@
 // Copyright 2013 - Rob Oakes <roakes@gurulabs.com>
 // All Rights Reserved
 // Requirements - Underscore.js, jQuery, Backbone.js, Redactor, GuruLabs Base
-var Content = Content || _.clone(GuruLabs.namespace_structure);
+var Content = Content || _.clone(GuruLabs.namespace_structure, { deep: true });
 
 
 
