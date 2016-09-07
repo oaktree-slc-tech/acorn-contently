@@ -1,9 +1,0 @@
-[submodule "static/js/redactor"]
-	path = static/js/redactor
-	url = http://dev.oak-tree.us/guru-frontend/redactor.editor.git
-[submodule "docs"]
-	path = docs
-	url = http://dev.oak-tree.us/django-apps/contently.wiki.git
-[submodule "static/js/ace"]
-	path = static/js/ace
-	url = http://dev.oak-tree.us/guru-frontend/ace.git
