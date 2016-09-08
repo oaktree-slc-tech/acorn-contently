@@ -17,7 +17,7 @@ $(document).ready(function(){
 	var code_pview = new GuruLabs.Views.FormView({
 		model: codemodel,
 		el: docbody,
-		form_fieldnames: GuruLabs.modelFieldnames(codemodel),
+		form_fieldnames: _.union(GuruLabs.modelFieldnames(codemodel), GuruLabs.formFieldnames(docbody)),
 	});
 	GuruLabsAdmin.viewNotifications(code_pview);
 
