@@ -39,7 +39,6 @@ PUBLISHED_DRAFT = (
 class ContentType(GuruModel):
 	'''	Base model used for HTML site content (abstract model)
 	'''
-
 	title = models.CharField('Title', max_length=512)
 	url_stub = models.CharField('Shortcode', max_length=128, null=True)
 	created = models.DateTimeField('Date Created',
