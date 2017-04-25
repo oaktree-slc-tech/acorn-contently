@@ -17,8 +17,9 @@ from guru.models import GuruModel
 from guru.helpers import convert2int
 from guru.errors import OperationError, ConfigurationError
 
-# Tree Traversal
 from PIL import Image
+
+from . import apisettings as contentapi
 
 IMAGE_ENCODING_TYPES = {
 	'JPG' : 'JPEG',
@@ -184,7 +185,7 @@ class HtmlContentBlock(ContentBlock):
 
 	template = 'contentblocks/html.content.html'
 
-	contenttype = 'html'
+	contenttype = contentapi.API_CONTENT_TYPE_HTML
 
 	class Meta:
 		abstract = True 

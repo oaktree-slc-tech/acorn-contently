@@ -1,2 +1,3 @@
 # Content API Settings
 API_CONTENT_MARKUP_DEFAULT = 'text'
+API_CONTENT_TYPE_HTML = 'html'
