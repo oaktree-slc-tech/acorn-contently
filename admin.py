@@ -2,7 +2,7 @@ import json, sys, datetime, content, traceback
 from django.conf import settings
 from django import forms
 from django.contrib import admin
-from django.conf.urls import patterns, include, url
+from django.conf.urls import include, url
 from django.http import HttpResponse
 
 from django.db import models
