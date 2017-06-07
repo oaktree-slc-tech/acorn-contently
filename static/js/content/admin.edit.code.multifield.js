@@ -1,6 +1,4 @@
 $(document).ready(function(){
-	// Setup page notifications
-	GuruLabsAdmin.setupNotifications();	
 
 	// Compile JavaScript templates for the page
 	var template_adminformerror = _.template($('#djangoAdminFormError').html());
@@ -13,6 +11,7 @@ $(document).ready(function(){
 	var codemodel = new Content.Models.SourceCodeModel({
 		id: apiref.attr('modelid'),
 	}, { updateurl: apiref.attr('href-update'), createurl: apiref.attr('href-create'), });
+	
 	// Initialize form view for the page
 	var code_pview = new GuruLabs.Views.FormView({
 		model: codemodel,
