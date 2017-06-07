@@ -4,6 +4,3 @@
 [submodule "static/js/redactor"]
 	path = static/js/redactor
 	url = git@dev.oak-tree.us:guru-frontend/redactor.editor.git
-[submodule "static/js/ace"]
-	path = static/js/ace
-	url = git@dev.oak-tree.us:guru-frontend/ace.git
