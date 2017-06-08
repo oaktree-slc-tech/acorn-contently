@@ -1,5 +1,8 @@
 $(document).ready(function(){
 
+	// Initialize notifications
+	GuruLabs.initNotifications();
+
 	// Compile JavaScript templates for the page
 	var template_adminformerror = _.template($('#djangoAdminFormError').html());
 

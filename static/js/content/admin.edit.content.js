@@ -1,4 +1,7 @@
 $(document).ready(function(){
+
+	// Initialize notifications
+	GuruLabs.initNotifications();
 	
 	// Setup drag/drop scroll
 	$().dndPageScroll();

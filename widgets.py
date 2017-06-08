@@ -210,7 +210,7 @@ class CodeEditorCoreWidget(TextAreaAttributesMixin, forms.Textarea):
 			kwargs['attrs'] = attrs
 
 		# Force field value to text 
-		kwargs['value'] = force_text(kwargs.get('value', ''))
+		kwargs['value'] = force_text(kwargs.get('value', '') or '')
 
 		# Render widget using pre-1.11 Python string template (legacy/deprecated)
 		if django.VERSION< (1, 11):			
