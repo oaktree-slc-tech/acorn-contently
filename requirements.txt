@@ -1,2 +1,2 @@
 # Content requirements
-Pillow
+Pillow==4.1.1
