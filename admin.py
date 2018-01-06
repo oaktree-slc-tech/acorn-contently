@@ -25,6 +25,7 @@ import guru.widgets as guru_widgets
 # Model Imports
 from .models import SiteCategory, HtmlContentBlock
 from .forms import CategoryForm, ArticleAdminForm, ContentBlockArticleAdminForm, CodeAdminForm
+from .db import MarkupField
 from .widgets import RedactorBackboneAdminWidget, CodeEditorBackboneAdminWidget, \
 	CONTENT_CSS, CONTENT_JS, CODE_CSS, CODE_JS
 
@@ -153,7 +154,7 @@ class HtmlContentBlockAdminInline(ContentBlockAdminInline):
 # Code Editor Admin
 
 class CodeAdmin(ArticleAdmin):
-	'''	Content admin structure structure which can be used with simple text models
+	'''	Content admin structure structure which can be used with simple markup, code, or text models
 	'''
 
 	form = CodeAdminForm
@@ -161,7 +162,7 @@ class CodeAdmin(ArticleAdmin):
 	list_display = ('title', 'url_stub')
 
 	formfield_overrides = {
-		models.TextField : { 'widget' : CodeEditorBackboneAdminWidget, },
+		MarkupField : { 'widget' : CodeEditorBackboneAdminWidget, },
 	}
 
 	change_form_template = 'admin/content/code.change.html'
@@ -171,5 +172,6 @@ class CodeAdmin(ArticleAdmin):
 
 
 class MultiFieldCodeAdmin(CodeAdmin):
-
+	'''	Content admin structure 
+	'''
 	change_form_template = 'admin/content/multifield.code.change.html'

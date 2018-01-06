@@ -5,12 +5,15 @@
 var Content = Content || _.clone(GuruLabs.namespace_structure, { deep: true });
 Content.ACE = Content.ACE || {};
 
+
 // Code Editor API Codes and Options
 Content.ACE.modes = {
 	html: 'ace/mode/html',
 	javascript: 'ace/mode/javascript',
 	python: 'ace/mode/python',
 	xml: 'ace/mode/xml',
+	yml: 'ace/mode/yaml',
+	yaml: 'ace/mode/yaml',
 	json: 'ace/mode/json',
 }
 
@@ -82,6 +85,8 @@ Content.Views.CodeEditorFieldManager = GuruLabs.Views.BaseView.extend({
 	},
 
 	initCodeEditor: function(fieldname) {
+		// Initialize code editor for the specified fieldname
+
 		var code_editor_control = this.$('[name='+fieldname+']');
 		var code_editor_view = new Content.Views.CodeEditor({
 			model: this.model,
@@ -90,6 +95,7 @@ Content.Views.CodeEditorFieldManager = GuruLabs.Views.BaseView.extend({
 			el: code_editor_control,
 			mode: code_editor_control.attr('code-language'),
 		});
+		
 		// Forward view notifications to the code field manager
 		GuruLabs.forwardViewNotificationsToContainer(this, code_editor_view);
 		this.trigger('code:editor:view:init', fieldname, code_editor_view);
@@ -187,18 +193,18 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 		
 		// Set editor options
 		this.editor.setOptions({'maxLines': this.maxlines});
+		
 		// Editor Mode
 		if (!_.isUndefined(this.mode)) {
 			if (_.has(Content.ACE.modes, this.mode))
 				this.editor.getSession().setMode(Content.ACE.modes[this.mode]);
-			else throw new Error(
-				'initCodeEditor: Unable to set editor mode, does not exist: ' + this.mode);
+			else throw new Error('initCodeEditor: Unable to set editor mode, does not exist: ' + this.mode);
 		}
+		
 		// Editor theme
 		if (_.has(Content.ACE.themes, this.theme))
 			this.editor.setTheme(Content.ACE.themes[this.theme])
-		else throw new Error(
-			'initCodeEditor: Unable to set editor theme, does not exist: ' + this.theme);
+		else throw new Error('initCodeEditor: Unable to set editor theme, does not exist: ' + this.theme);
 
 		// Add editor content to model
 		if (this.form_loaddata) this.loadFormData();

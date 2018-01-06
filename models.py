@@ -1,4 +1,5 @@
-import os, sys, datetime, StringIO, mimetypes, tempfile, content
+import os, sys, datetime, mimetypes, tempfile, content
+from six.moves import StringIO
 
 from itertools import chain
 
@@ -37,7 +38,17 @@ PUBLISHED_DRAFT = (
 
 # Content Base Models
 
-class ContentType(GuruModel):
+
+class ContentTypeMixin(object):
+	'''	Mixin object which provides properties required by Contently views,
+		admin structures, and helper methods
+	'''
+	@property
+	def url_admin_apiupdate(self):
+		return reverse('admin:%s-%s-apiupdate' % self.app_model_labels, args=(self.pk, ))
+
+
+class ContentType(ContentTypeMixin, GuruModel):
 	'''	Base model used for HTML site content (abstract model)
 	'''
 	title = models.CharField('Title', max_length=512)
@@ -62,10 +73,6 @@ class ContentType(GuruModel):
 	def urlstub(self):
 		return self.url_stub if self.url_stub is not None \
 			else self.title.lower().strip('''!@#$%^&*'"()[];:<>,?+''').replace(' ', '-')
-
-	@property
-	def url_admin_apiupdate(self):
-		return reverse('admin:%s-%s-apiupdate' % self.app_model_labels, args=(self.pk, ))
 
 	def __unicode__(self): return ' : '.join((self.title,))
 

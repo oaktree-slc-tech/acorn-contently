@@ -211,22 +211,13 @@ class ContentBlockArticleForm(ArticleForm):
 		return pmodel
 
 
-class ArticleAdminForm(ArticleForm):
+class ArticleCoreAdminForm(ArticleForm):
 	''' Article validation form appropriate for use with Contently simple content
 		models and the Django admin interface
 
 		@property category_model(content.models.SiteCategory child) : 
 			A SiteCategory child model to be used for classifying article contents
 	'''
-
-	title = forms.CharField(widget=forms.TextInput(
-		attrs={'placeholder':'Page Title', 'class' : 'page-title'}))
-
-	class Meta:
-		widgets = {
-			'published' : guru_widgets.BackboneGuruAdminSwitch,
-		}
-
 	def category_model_inheritance_error(self):
 		raise ConfigurationError(
 			'The category model should be a child of content.models.SiteCategory', http_code=500)
@@ -262,6 +253,20 @@ class ArticleAdminForm(ArticleForm):
 		return reverse('admin:%s_%s_changelist' % self._meta.model.app_model_labels)
 
 
+class ArticleAdminForm(ArticleCoreAdminForm):
+	'''	Article admin form with pre-defined title field
+	'''
+	title = forms.CharField(widget=forms.TextInput(
+		attrs={'placeholder':'Page Title', 'class' : 'page-title'}))
+
+	class Meta:
+		widgets = {
+			'published' : guru_widgets.BackboneGuruAdminSwitch,
+		}
+
+	
+
+
 class ContentBlockArticleAdminForm(ContentBlockArticleForm, ArticleAdminForm):
 	''' Article validation form appropriate for use with Contently content block
 		models and the Django admin interface. Validates and updates content block
@@ -270,18 +275,16 @@ class ContentBlockArticleAdminForm(ContentBlockArticleForm, ArticleAdminForm):
 	pass
 
 
-class CodeAdminForm(ArticleAdminForm):
-	
+class CodeAdminCoreForm(ArticleCoreAdminForm):
+	'''	Admin form appropriate for working with models with markup/programming content fields
+	'''
+
 	class Media:
 		css = content_widgets.CODE_CSS
 		js = content_widgets.CODE_JS
 
-	title = forms.CharField(widget=forms.TextInput(
-		attrs={'placeholder' : 'Code Description', 'class' : 'page-title'}))
-	url_stub = forms.CharField(label='Shortcode', widget=forms.TextInput(
-		attrs={'placeholder' : 'Shortcode'} ))
-
 	def __init__(self, *args, **kwargs):
+		
 		# Retrieve programming language from the model
 		if hasattr(self._meta.model, 'code_language'):
 			self._code_language = getattr(self._meta.model, 'code_language')
@@ -296,7 +299,7 @@ class CodeAdminForm(ArticleAdminForm):
 			# Determine if there are 
 			raise ConfigurationError('Please specify the programming or markup  '
 				+ 'language that the code is written in.')
-		super(CodeAdminForm, self).__init__(*args, **kwargs)
+		super(CodeAdminCoreForm, self).__init__(*args, **kwargs)
 
 		# Add language property to the widget
 		if isinstance(self._code_language, dict):
@@ -324,4 +327,17 @@ class CodeAdminForm(ArticleAdminForm):
 
 	@property
 	def code_editor_fields(self):
-		for codefield in self.code_editor_fieldnames.split(' '): yield self[codefield]
+		for codefield in self.code_editor_fieldnames.split(' '):
+			if codefield == 'description':
+				field = self.fields.get(codefield)
+				raise Exception('Fieldname: %s. Field: %r. Widget: %r' % (codefield, field, field.widget))
+			yield self[codefield]
+
+
+class CodeAdminForm(CodeAdminCoreForm):
+	'''	Code admin form with predefined title and url_stub properties
+	'''
+	title = forms.CharField(widget=forms.TextInput(
+		attrs={'placeholder' : 'Code Description', 'class' : 'page-title'}))
+	url_stub = forms.CharField(label='Shortcode', widget=forms.TextInput(
+		attrs={'placeholder' : 'Shortcode'} ))

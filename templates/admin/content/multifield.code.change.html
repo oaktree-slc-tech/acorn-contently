@@ -1,16 +1,17 @@
 {% extends "admin/content/code.change.html" %}
+{% load static %}
 
-{% block field_sets %}
-<!-- Content Title -->
-{{ adminform.form.title }}
-<hr class="separator" />
+
+{% block fieldsets_content %}
 <!-- Code Content -->
 <div class="code-edit-container">
 {% for field in adminform.form.code_editor_fields %}
 <h3>{{ field.label }}</h3>
-{{ field }}{% endfor %}
+{{ field }}
+{% endfor %}
 </div>
-{% endblock %}
+{% endblock fieldsets_content %}
+
 
 {% block footer %}
 {% include 'admin/base/includes/admin.errors.js.templates.html' %}
@@ -28,5 +29,5 @@
 {% endif %}
 	href-model-indexpage="{{ adminform.form.url_admin_model_indexpage }}" />
 
-{% block content_js_mainscript %}<script src="{{ STATIC_URL }}js/content/admin.edit.code.multifield.js"></script>{% endblock %}
+{% block content_js_mainscript %}<script src="{% static 'js/content/admin.edit.code.multifield.js' %}"></script>{% endblock %}
 {% endblock %}
