@@ -43,7 +43,7 @@ $(document).ready(function(){
 		model: codemodel,
 		el: docbody,
 		indexurl: apiref.attr('href-model-indexpage'),
-		template_adminformerror: template_adminformerror,
+		template_formerror: template_adminformerror,
 	});
 	GuruLabsAdmin.viewNotifications(code_adminpage_view);
 });

@@ -288,17 +288,19 @@ class CodeAdminCoreForm(ArticleCoreAdminForm):
 		# Retrieve programming language from the model
 		if hasattr(self._meta.model, 'code_language'):
 			self._code_language = getattr(self._meta.model, 'code_language')
+		
 		else:
+			
 			# Retrieve the programming language from the model fields
 			markup_fields = model_fields(self._meta.model._meta.fields, MarkupField)
 			if markup_fields:
 				self._code_language = dict((field.attname, field.markup_type) for field in markup_fields)
 
-		# Determine the programming language in the model
+		# For models without a code language specified, raise an error (incorrect type of form for model)
 		if not self._code_language:
-			# Determine if there are 
 			raise ConfigurationError('Please specify the programming or markup  '
 				+ 'language that the code is written in.')
+		
 		super(CodeAdminCoreForm, self).__init__(*args, **kwargs)
 
 		# Add language property to the widget
@@ -322,16 +324,18 @@ class CodeAdminCoreForm(ArticleCoreAdminForm):
 
 	@property
 	def code_editor_fieldnames(self):
+		'''	Field names of code editor widgets associated with the form
+		'''
 		return guru_forms.widget_fieldnames(self.fields, content_widgets.CodeEditorCoreWidget,
 			prefix=(self.prefix if self.prefix else ''))
 
 	@property
 	def code_editor_fields(self):
+		'''	Iterable of data bound code editor fields associated with the form
+		'''
 		for codefield in self.code_editor_fieldnames.split(' '):
-			if codefield == 'description':
-				field = self.fields.get(codefield)
-				raise Exception('Fieldname: %s. Field: %r. Widget: %r' % (codefield, field, field.widget))
-			yield self[codefield]
+			if self.fields.get(codefield):
+				yield self[codefield]
 
 
 class CodeAdminForm(CodeAdminCoreForm):
