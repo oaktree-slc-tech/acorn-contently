@@ -166,7 +166,10 @@ class CodeEditorCoreWidget(TextAreaAttributesMixin, forms.Textarea):
 		js = ACE_COREJS
 
 	def __init__(self, *args, **kwargs):
-		
+
+		# Populate the code language from keyword arguments
+		self.code_language = kwargs.pop('code_language', self.code_language)
+
 		# Retrieve references to widget attrs and class-list, create defaults if not present
 		attrs = kwargs.get('attrs') or {}
 		self.initClassTag(attrs)
@@ -213,7 +216,7 @@ class CodeEditorCoreWidget(TextAreaAttributesMixin, forms.Textarea):
 		kwargs['value'] = force_text(kwargs.get('value', '') or '')
 
 		# Render widget using pre-1.11 Python string template (legacy/deprecated)
-		if django.VERSION< (1, 11):			
+		if django.VERSION < (1, 11):			
 			return self.render_legacy(*args, **kwargs)
 
 		return super(CodeEditorCoreWidget, self).render(*args, **kwargs)

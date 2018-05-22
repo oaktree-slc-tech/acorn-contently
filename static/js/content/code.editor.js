@@ -1,6 +1,7 @@
 // Guru Labs - Code Editor
 // Copyright 2013 - Rob Oakes <roakes@gurulabs.com>
 // All Rights Reserved
+
 // Requirements - Underscore.js, jQuery, Backbone.js, GuruLabs Base, ACE
 var Content = Content || _.clone(GuruLabs.namespace_structure, { deep: true });
 Content.ACE = Content.ACE || {};
@@ -15,6 +16,7 @@ Content.ACE.modes = {
 	yml: 'ace/mode/yaml',
 	yaml: 'ace/mode/yaml',
 	json: 'ace/mode/json',
+	css: 'ace/mode/css',
 }
 
 Content.ACE.themes = {
@@ -22,6 +24,14 @@ Content.ACE.themes = {
 	xcode: 'ace/theme/xcode',
 	github: 'ace/theme/github',
 }
+
+Content.ACE.defaults = {
+	editor_classname: 'code-edit',
+	maxlines: Infinity,
+	theme: 'github',
+}
+
+Content.ACE.code_language_attr = 'code-language'
 
 
 // Code Editor Models
@@ -62,6 +72,8 @@ Content.Views.CodeEditorFieldManager = GuruLabs.Views.BaseView.extend({
 	form_loaddata: true,
 	form_trackchanges: true,
 
+	code_language_attr: Content.ACE.code_language_attr,
+
 	code_fieldnames: [],
 
 	initialize: function(options) {
@@ -70,11 +82,13 @@ Content.Views.CodeEditorFieldManager = GuruLabs.Views.BaseView.extend({
 
 		// View options
 		_.defaults(options, _.extend({},
-			_.pick(this, 'init_code_fields', 'form_loaddata', 'form_trackchanges', 'code_fieldnames')));
+			_.pick(this, 'init_code_fields', 'form_loaddata', 'form_trackchanges', 
+				'code_fieldnames', 'code_language_attr')));
 		this.init_code_fields = options.init_code_fields;
 		this.form_loaddata = options.form_loaddata;
 		this.form_trackchanges = options.form_trackchanges;
 		this.code_fieldnames = options.code_fieldnames;
+		this.code_language_attr = options.code_language_attr;
 
 		if (this.init_code_fields) this.initView();
 	},
@@ -93,7 +107,7 @@ Content.Views.CodeEditorFieldManager = GuruLabs.Views.BaseView.extend({
 			fieldname: fieldname,
 			model_fieldname: code_editor_control.attr(GuruLabs.widgets.api.attr_model_fieldname),
 			el: code_editor_control,
-			mode: code_editor_control.attr('code-language'),
+			mode: code_editor_control.attr(this.code_language_attr),
 		});
 		
 		// Forward view notifications to the code field manager
@@ -134,15 +148,11 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 	document: undefined,	// Internal reference to model document
 	
 	fieldname: 'content',
-
-	editor_classname: 'code-edit',
-
-	maxlines: Infinity,
 	mode: undefined,
-	theme: 'github',
 
 	initialize: function(options) {
 		options = options || {};
+		_.extend(this, Content.ACE.defaults);
 
 		// View options
 		_.defaults(options, {
