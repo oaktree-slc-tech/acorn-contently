@@ -13,3 +13,4 @@ class MarkupField(models.TextField):
 		'''
 		self.markup_type = kwargs.pop('markup_type', self.markup_type)
 		super(MarkupField, self).__init__(*args, **kwargs)
+		
