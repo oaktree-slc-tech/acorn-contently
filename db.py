@@ -3,6 +3,7 @@ from django.db import models
 from . import apisettings as capicodes
 from .validators import validate_yaml
 
+
 class MarkupField(models.TextField):
 	'''	Database field which can be used to store markup data or source code
 	'''
