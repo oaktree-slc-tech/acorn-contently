@@ -3,16 +3,14 @@ from six.moves import StringIO
 
 from itertools import chain
 
-from django.conf import settings
 from django.db import models
 from django.utils.timezone import utc
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.contrib.sites.models import Site
 
+from django.shortcuts import reverse
 from django.dispatch import receiver
 from django.db.models.signals import post_delete
-
-from django.core.urlresolvers import reverse
 
 from guru.models import GuruModel
 from guru.helpers import convert2int

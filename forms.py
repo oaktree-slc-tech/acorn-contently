@@ -4,7 +4,7 @@ from django import forms
 from django.conf import settings
 
 from django.contrib.sites.models import Site
-from django.core.urlresolvers import reverse
+from django.shortcuts import reverse
 
 from django.forms.models import BaseInlineFormSet, inlineformset_factory
 

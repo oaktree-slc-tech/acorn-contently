@@ -10,8 +10,7 @@ from django.contrib.sites.models import Site
 from django.utils.timezone import utc
 from django.utils.decorators import classonlymethod
 from django.db.models import Q
-
-from django.core.urlresolvers import reverse
+from django.shortcuts import reverse
 
 from django.views.decorators.cache import never_cache
 from django.views.defaults import permission_denied, page_not_found, server_error
