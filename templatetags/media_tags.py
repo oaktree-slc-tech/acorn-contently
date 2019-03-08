@@ -1,4 +1,4 @@
-import logging, mimetypes
+import os, logging, mimetypes
 
 from .base import register
 
@@ -11,3 +11,12 @@ def media_mimetype(val, *args, **kwargs):
 	'''
 	mtype = mimetypes.guess_type(val)
 	return mtype[0]
+
+
+@register.filter
+def media_file_ext(val, *args, **kwargs):
+	'''	Attempt to retrieve the file extension of the provided file
+	'''
+	fpath, fext = os.path.splitext(val)
+	return fext.lstrip('.')
+	
