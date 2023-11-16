@@ -5,7 +5,9 @@ from django.conf import settings
 from django import forms
 
 from django.forms.utils import flatatt
-from django.utils.encoding import force_text
+if django.VERSION[0] >= 4:
+	from django.utils.encoding import force_str as force_text
+else: from django.utils.encoding import force_text
 from django.utils.html import conditional_escape, format_html
 
 from guru.widgets import class_options_string, append2class, AutocompleteSearch
