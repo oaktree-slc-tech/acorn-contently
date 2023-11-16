@@ -185,6 +185,7 @@ Content.Views.CodeEditor = GuruLabs.Views.BaseModelView.extend({
 		var ceditor = this;
 		if (this.$el.hasClass(this.editor_classname)) this.$editor = this.$el;
 		else this.$editor = this.$('.'+this.editor_classname);
+		
 		if (this.$editor.length > 0) this.$editor.each(function(){
 			var control = $(this);
 			ceditor.initCodeEditor(control[0]);
