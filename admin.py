@@ -8,7 +8,6 @@ from django.http import HttpResponse
 
 from django.db import models
 from django.contrib.sites.models import Site
-from django.utils.timezone import utc
 from django.utils.decorators import classonlymethod
 from django.db.models import Q
 from django.shortcuts import reverse

@@ -1,7 +1,6 @@
 # Content Views
 # AJAX File Upload - Update Image Metadata
 import sys, datetime, json, content
-from django.utils.timezone import utc
 
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required

@@ -4,7 +4,6 @@ from six.moves import StringIO
 from itertools import chain
 
 from django.db import models
-from django.utils.timezone import utc
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.contrib.sites.models import Site
 
