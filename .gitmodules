@@ -1,6 +1,3 @@
-[submodule "docs"]
-	path = docs
-	url = https://code.oak-tree.tech/django-apps/contently.wiki.git
 [submodule "static/js/redactor"]
 	path = static/js/redactor
 	url = https://code.oak-tree.tech/guru-frontend/redactor.editor.git 
