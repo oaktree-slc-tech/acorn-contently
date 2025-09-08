@@ -8,6 +8,8 @@ from django.forms.utils import flatatt
 if django.VERSION[0] >= 4:
 	from django.utils.encoding import force_str as force_text
 else: from django.utils.encoding import force_text
+
+from django.utils.safestring import mark_safe
 from django.utils.html import conditional_escape, format_html
 
 from guru.widgets import class_options_string, append2class, AutocompleteSearch
@@ -15,15 +17,6 @@ import guru.widgets as guru_widgets
 
 CONTENT_ADMINCSS = (
 	settings.STATIC_URL + 'css/content.admin.css',
-)
-
-REDACTOR_COREJS = ( settings.STATIC_URL + 'js/redactor/redactor.js', )
-
-REDACTOR_BACKBONEJS = (
-	settings.STATIC_URL + 'js/content/content.editor.js',
-)
-REDACTOR_BASICINIT = (
-	settings.STATIC_URL + 'js/content/init.redactor.basic.js',
 )
 
 JQUERY_DND = (
@@ -79,69 +72,6 @@ class TextAreaAttributesMixin(object):
 		# Ensure that class attribute is in the attrs hash
 		if attrs.get(self.class_attr) is None:
 			attrs[self.class_attr] = pclass
-	
-
-# Redactor Editing Widgets
-
-class RedactorCoreWidget(TextAreaAttributesMixin, forms.Textarea):
-
-	classtag = 'redactor-edit'
-
-	class Media:
-
-		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + REDACTOR_COREJS
-
-	def __init__(self, *args, **kwargs):
-
-		# Retrieve reference to attrs, ensure class tag is available in attrs hash
-		attrs = kwargs.get('attrs') or {}
-		self.initClassTag(attrs)
-		if kwargs.get('attrs') is None:
-			kwargs['attrs'] = attrs
-
-		# Initialize the widget
-		super(forms.Textarea, self).__init__(*args, **kwargs)
-
-
-class RedactorWidget(RedactorCoreWidget):
-	''' Provides a Redactor HTML editing widget that is appropriate to use in HTML forms
-	'''
-
-	class Media:
-		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
-			+ REDACTOR_COREJS + REDACTOR_BASICINIT
-
-
-class RedactorAdminWidget(RedactorCoreWidget):
-	''' Provides a Redactor HTML editing widget that is appropriate to use with the
-		Django admin site
-	'''
-
-	class Media:
-		css = {
-			'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS
-		}
-
-
-class RedactorBackboneWidget(RedactorCoreWidget):
-	''' Provides a Redactor HTML editing widget with Backbone.js content manager appropriate
-		to use in HTML forms
-	'''
-
-	class Media:
-		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
-			+ REDACTOR_COREJS + REDACTOR_BACKBONEJS
-
-
-class RedactorBackboneAdminWidget(RedactorBackboneWidget):
-	''' Provides a Redactor HTML editing widget with Backbone.js content manager that is
-		appropriate to use with the Django admin
-	'''
-
-	class Media:
-			css = {
-				'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS
-			}
 
 
 # Code Editing Widgets
@@ -225,20 +155,64 @@ class CodeEditorCoreWidget(TextAreaAttributesMixin, forms.Textarea):
 		
 
 class CodeEditorBaseWidget(CodeEditorCoreWidget):
-
+	'''	Base widget which uses ACE.js for editing code.
+	'''
 	class Media:
 		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + ACE_COREJS
 
 
+class CodeEditorAdminWidget(CodeEditorBaseWidget):
+	'''	Django admin widget which uses ACE.js for editing code. Used within Django admin
+		forms and views. IMPORTANT: does not use Acorn Backbone.js model system.
+	'''
+	class Media:
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
+			+ ACE_COREJS + guru_widgets.BASE_BACKBONE_JS + CODE_BACKBONEJS \
+			+ (settings.STATIC_URL + 'js/content/django-admin.code.editor.js',)
+		css = CODE_CSS
+
+	def render(self, name, value, attrs=None, **kwargs):
+		'''	Render the Django code editor and hidden form field
+		'''
+		# Ensure that attrs include an `id`
+		attrs = attrs or {}
+		if not attrs.get('id'):
+			raise TypeError('Unable to render Wagtail code editor, an `id` attribute is required')
+
+		# Re-package render attributes as keyword values
+		kwargs['name'] = '%s-code-editor' % name
+		kwargs['value'] = value
+		kwargs['attrs'] = attrs
+
+		return mark_safe('{0}{1}<script>{2}</script>'.format(
+			self.render_widget_hidden(attrs.get('id'), name, value),
+			CodeEditorBaseWidget.render(self, **kwargs),
+			self.render_js_init(attrs.get('id'), name, value)))
+
+	def render_widget_hidden(self, id_, name, value, options=None, **kwargs):
+		return '<input type="hidden" name="%s">' % name
+
+	def render_js_init(self, id_, name, value, options=None, **kwargs):
+		return 'Content.DjangoAdmin.initCodeEditor("%s", "#%s");' % (name, id_)
+
+
+
 class CodeEditorBackboneWidget(CodeEditorBaseWidget):
+	'''	Code editor widget compatible with Acorn Backbone.js forms and views. 
+	'''
 
 	class Media: 
 
-		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS \
-			+ ACE_COREJS + CODE_BACKBONEJS
+		js = guru_widgets.BASE_JS + guru_widgets.BASE_JS_PLUGINS + ACE_COREJS + CODE_BACKBONEJS
 		css = {
 			'all' : guru_widgets.ADMIN_BASE_CSS + CONTENT_ADMINCSS,
 		}
 
 
-class CodeEditorBackboneAdminWidget(CodeEditorBackboneWidget): pass
+class CodeEditorBackboneAdminWidget(CodeEditorBackboneWidget):
+	'''	Code editor widget compatible with Acorn Backbone.js forms and views which
+		can be used within the Django admin.
+
+		IMPORTANT: For a standalone code editor widget compatible with the Django admin 
+		system utilize CodeEditorAdminWidget.
+	'''

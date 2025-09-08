@@ -41,13 +41,14 @@ $(document).ready(function(){
 
 	});
 
-	// Content editor for the page
+	// Content editor for the page. TODO: Add support for ACE editor so that it is possible
+	// to initialize Markdown and HTML editing.
 	var content_element = $('textarea[name=content]');
-	var scontent_editor = new Content.Views.RedactorEditor({
-		el: content_element,
-		model: scontent_model,
-	});
-
+	if (content_element.length) {
+		throw new Error('NotImplementedError: Textarea element found during init.' 
+			+ 'Content editor needed to initialize page.')
+	}
+	
 	// Admin page manager
 	var scontent_adminpage_view = new GuruLabsAdmin.Views.AdminPageView({
 		model: scontent_model,

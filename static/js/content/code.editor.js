@@ -17,6 +17,7 @@ Content.ACE.modes = {
 	yaml: 'ace/mode/yaml',
 	json: 'ace/mode/json',
 	css: 'ace/mode/css',
+	markdown: 'ace/mode/markdown',
 }
 
 Content.ACE.themes = {

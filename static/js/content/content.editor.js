@@ -1,7 +1,7 @@
 // Guru Labs - Content Editor
 // Copyright 2013 - Rob Oakes <roakes@gurulabs.com>
 // All Rights Reserved
-// Requirements - Underscore.js, jQuery, Backbone.js, Redactor, GuruLabs Base
+// Requirements - Underscore.js, jQuery, Backbone.js, GuruLabs Base
 var Content = Content || _.clone(GuruLabs.namespace_structure, { deep: true });
 
 
@@ -94,141 +94,6 @@ Content.Models.PageContentBlock = Content.Models.PageContentModel.extend({
 
 
 
-// HTML Content - Edit
-
-Content.Views.RedactorEditor = GuruLabs.Views.BaseModelView.extend({
-	// 	Redactor HTML editing view suitable for simple HTML page content models.
-	// 	For models that make use of multiple content blocks, use the Redactor editor class.
-
-	// 	@option init_editor (default=true): Create the editor at the same time that the
-	//		view is initialized
-
-	//	@option fieldname (default="content"): Model fieldname to be used for editor content
-	// 	@property editor_classname (default="redactor-edit"): The classname used to 
-	//		identify the editor text-area.
-
-	//	@option minimaleditor (default=false): Launch the editor without a top-toolbar.
-	//		Formatting toolbar appears when text is highlighted.
-	//	@option minimaleditor_buttons (default=['bold', 'italic', 'unorderedlist']):
-	//		List of buttons which should be available to the editor when launced in minimal mode
-	//	@option toolbar (default=true): Preference which controls whether the toolbar is displayed
-	//	@option tidyhtml (default=false): Preference which controls whether any sort of HTML
-	//		preprocessing happens to the editor content.
-
-	// Initialization options
-	init_editor: true,
-
- 	// View properties
- 	fieldname: 'content',			// Model field name
- 	autosave_timerid: undefined,	
-
- 	minimaleditor: false,		// Launch the editor without a visible top toolbar
- 	minimaleditor_buttons: [	// Buttons available to the editor when launched in minimal mode
- 			'bold', 'italic', 'unorderedlist',
- 		],
- 	tidyhtml: false,
- 	toolbar: true,
-
- 	// Content changed
- 	content_changed: false,
-
- 	// UI references
- 	editor_classname: 'redactor-edit',	// Classname used to identify the editor text-area
- 	$editor: undefined,
-
- 	// Initialization
- 	initialize: function(options) {
- 		options = options || {};
-
- 		// View options
- 		_.defaults(options, _.extend({}, {
- 			init_editor: this.init_editor,
- 			fieldname: this.fieldname,
- 			editor_classname: this.editor_classname,
- 			minimaleditor: this.minimaleditor,
- 			minimaleditor_buttons: this.minimaleditor_buttons,
- 			toolbar: this.toolbar,
- 		}));
- 		var seditor = this;
- 		this.init_editor = options.init_editor;
- 		this.fieldname = options.fieldname;
- 		this.editor_classname = options.editor_classname;
- 		this.minimaleditor = options.minimaleditor;
- 		this.minimaleditor_buttons = options.minimaleditor_buttons;
- 		this.toolbar = options.toolbar;
- 		
- 		// Initialize editor and events
- 		if (this.init_editor) this.initView();
- 		this.listenTo(this, 'content:save', function(){
- 			seditor.saveContent(this.$el);
- 		});
- 		this.listenTo(this.model, 'destroy', this.removeView.bind(this));
- 	},
-
- 	initView: function() {
- 		// Initialize view and UI references
- 		if (this.$el.hasClass(this.editor_classname)) this.$editor = this.$el;
- 		else this.$editor = this.$('.'+this.editor_classname);
- 		if (this.$editor.length > 0) this.initRedactor();
- 		else throw new Error('initView: Please provide a valid editor classname');
- 	},
-
- 	initRedactor: function() {
- 		// 	Initialize redactor editor
- 		
- 		// 	@input celement (jQuery Element): The element used to initialize the editor.
- 		//		This may be the text-area which contains the HTML data or a container element
- 		//		which contains the text-area. In both cases, the text-area element must contain
- 		//		the editor classname specified in the view options.
- 		var reditor = this;
-		this.$editor.redactor({
- 			tidyHtml: this.tidyhtml,
- 			changeCallback: function(html) { 
- 				reditor.saveContent(html);
- 				reditor.trigger('content:changed', true);
- 			},
- 			air: this.minimaleditor,
- 			toolbar: this.toolbar,
- 		});
- 		// Add element data to the model
- 		this.model.attributes[this.fieldname] = this.$editor.redactor('get');
- 	},
-
- 	addEditorButton: function(bname, btitle, baction, pos) {
- 		// Add a button to the editor
- 		// @input bname: Button name, added to the toolbar with class 're-bname'
- 		// @input btitle: Button title
- 		// @input baction (function): Button action
- 		baction = baction || function(buttonName, buttonDOM, buttonObj, e) {};
- 		pos = pos || 'buttonAdd';
- 		this.$editor.redactor(pos, bname, btitle, baction);
- 	},
-
- 	getEditorButton: function(bname) {
- 		// Retrieve a reference to an editor button
- 		// @input bname: Name of the button reference to retrieve
- 		return this.$editor.redactor('buttonGet', bname);
- 	},
-
- 	getEditorElement: function() {
- 		// Return a reference to the editor container layer
- 		return this.$editor.redactor('getBox');
- 	},
-
- 	contentChanged : function(cstatus) { if (cstatus) this.content_changed = cstatus; },
-	saveContent : function(html) { this.model.set(this.fieldname, html); },
-	setFocus: function(animate) {
-		// Scroll to the top of the view and set the focus 
-		animate || (animate = true);
-		if (animate) {
-			$('html', 'body').animate({ scrollTop : this.$el.offset().top }, 300);
-		}
-		this.$editor.redactor('focus');
-	},
-
-});
-
-
 // Content Manager
 
 Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
@@ -253,9 +118,9 @@ Content.Views.ContentManager = GuruLabs.Views.BaseView.extend({
 	
 	content: undefined,
 
-	editor_selectors: '.redactor_editor',
+	editor_selectors: '.edit',
 	content_editors: {
-		'html' : Content.Views.RedactorEditor,
+		'html' : undefined,
 	},
 
 	events: {

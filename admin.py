@@ -25,7 +25,7 @@ import guru.widgets as guru_widgets
 from .models import SiteCategory, HtmlContentBlock
 from .forms import CategoryForm, ArticleAdminForm, ContentBlockArticleAdminForm, CodeAdminForm
 from .db import MarkupField
-from .widgets import RedactorBackboneAdminWidget, CodeEditorBackboneAdminWidget, \
+from .widgets import CodeEditorBackboneAdminWidget, \
 	CONTENT_CSS, CONTENT_JS, CODE_CSS, CODE_JS
 
 
@@ -78,12 +78,6 @@ class ArticleAdmin(RestModelAdmin):
 	form = ArticleAdminForm
 	category_model = None
 
-	formfield_overrides = {
-		models.TextField : { 'widget' : RedactorBackboneAdminWidget, },
-	}
-
-	change_form_template = 'admin/content/simplehtml.change.html'
-
 	class Media:
 		css = CONTENT_CSS
 		js = CONTENT_JS
@@ -119,7 +113,6 @@ class ContentBlockArticleAdmin(ArticleAdmin):
 	'''	Article admin structure appropriate for use with content block article models
 	'''
 	form = ContentBlockArticleAdminForm
-	change_form_template = 'admin/content/blockarticle.change.html'
 
 	def __init__(self, *args, **kwargs):
 		super(ContentBlockArticleAdmin, self).__init__(*args, **kwargs)
@@ -142,11 +135,6 @@ class ContentBlockAdminInline(admin.StackedInline):
 class HtmlContentBlockAdminInline(ContentBlockAdminInline):
 	'''	Inline admin structure which can be used with HTML content blocks
 	'''
-
-	formfield_overrides = {
-		models.TextField : {'widget' : RedactorBackboneAdminWidget, },
-	}
-
 	template = 'admin/content/includes/html.content.change.html'
 
 
